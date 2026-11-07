@@ -1,0 +1,24 @@
+services:
+  # Builds the React app (with accessibility linting) and publishes the static
+  # files into the shared "web-dist" volume, then exits.
+  frontend:
+    build: ./frontend
+    volumes:
+      - web-dist:/out
+
+  # Node.js/Express: serves the React pages and the /api endpoints.
+  backend:
+    build: ./backend
+    ports:
+      - "8080:3000"
+    volumes:
+      - web-dist:/app/public:ro
+      - submissions:/app/data
+    depends_on:
+      frontend:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  web-dist:
+  submissions:
