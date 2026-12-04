@@ -18,11 +18,17 @@ one small JavaScript file. There is no server and no framework.
 
 ## Publish on GitHub Pages (one-time setup)
 
-1. Push this repository to GitHub.
-2. In the repository: **Settings > Pages > Build and deployment**: Source **Deploy from a branch**,
-   Branch **main**, folder **/ (root)**. Save.
-3. After a minute the site is live at <https://sathya-narine.github.io/docker-web/>.
-   Every push to `main` republishes it.
+1. In the repository: **Settings > Pages > Build and deployment**: Source **GitHub Actions**.
+2. Push to `main`. The workflow `.github/workflows/jekyll-gh-pages.yml` builds the site with
+   Jekyll and publishes it (see the **Actions** tab). Every push to `main` republishes it.
+3. The site is live at <https://sathya-narine.github.io/docker-web/>.
+
+Keep only this one deploy workflow. A plain "static content" workflow would publish the
+templates without building them, so pages would load without their CSS.
+
+**Opening `index.html` straight from your computer won't look right**: the pages are
+templates that Jekyll completes on GitHub (that's what fills in the CSS and script links,
+header and footer). Always check the published site.
 
 **Custom domain later:** in `_config.yml` set `url` to the domain and `baseurl: ""`,
 update `public_folder` in `admin/config.yml` to `/images/news`, then add the domain
