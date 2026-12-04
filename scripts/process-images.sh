@@ -3,16 +3,16 @@
 #
 #   1. Put the original photos (JPG/PNG/HEIC) in ./originals/
 #   2. Run:  ./scripts/process-images.sh          (use DOCKER=docker.exe on WSL without integration)
-#   3. Copy the printed entries into frontend/src/content/images.js and write the alt text.
+#   3. Copy the printed entries into _data/images.yml and write the alt text.
 #
-# Each photo becomes  frontend/public/images/<name>-800.webp  and  <name>-1600.webp :
+# Each photo becomes  images/<name>-800.webp  and  <name>-1600.webp :
 # rotated correctly, resized, compressed, with EXIF/GPS metadata removed.
 # Runs ImageMagick inside Docker, so nothing needs to be installed locally.
 set -e
 DOCKER=${DOCKER:-docker}
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/originals"
-OUT="$ROOT/frontend/public/images"
+OUT="$ROOT/images"
 mkdir -p "$OUT"
 
 cd "$SRC"
@@ -31,12 +31,15 @@ tar cf - $(ls | grep -iE '\.(jpe?g|png|heic|webp|tiff?)$') | $DOCKER run --rm -i
   cd /out && tar cf - .
 ' 2> "$OUT/.last-run.txt" | tar xf - -C "$OUT"
 
-echo "Done. Paste these into frontend/src/content/images.js and fill in the alt text:"
+echo "Done. Paste these into _data/images.yml and fill in the alt text:"
 echo
 grep -E '^[a-z0-9-]+ [0-9]+ [0-9]+$' "$OUT/.last-run.txt" | while read name w h; do
-  echo "export const $(echo "$name" | sed -E 's/-([a-z0-9])/\U\1/g') = {"
-  echo "  name: '$name', small: 800, large: 1600, width: $w, height: $h,"
-  echo "  alt: 'TODO: describe what the photo shows',"
-  echo "};"
+  echo "$(echo "$name" | tr '-' '_'):"
+  echo "  name: $name"
+  echo "  small: 800"
+  echo "  large: 1600"
+  echo "  width: $w"
+  echo "  height: $h"
+  echo "  alt: TODO describe what the photo shows"
 done
 rm -f "$OUT/.last-run.txt"

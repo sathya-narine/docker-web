@@ -1,0 +1,73 @@
+---
+title: Government
+permalink: /government/
+lead: The Township Board, public meetings, budget, ordinances, and permits.
+---
+{%- assign t = site.data.site.township -%}
+<div class="two-col">
+  <section class="card" aria-labelledby="meetings-title" id="meetings">
+    <h2 id="meetings-title" class="card__title">Board meetings</h2>
+    <p>
+      {{ t.board_meetings }}. All meetings are open to the public.
+      <a href="{{ '/township-hall/' | relative_url }}">About the new Township Hall</a>
+    </p>
+    <table class="data-table">
+      <caption>Upcoming Board meeting dates</caption>
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Time</th>
+        </tr>
+      </thead>
+      {%- comment %} site.js lists the next four dates; without JavaScript the regular schedule shows {% endcomment %}
+      <tbody data-upcoming-meetings="4">
+        <tr>
+          <td>Second Monday of each month</td>
+          <td>7:00 p.m.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small">
+      Dates are calculated from the regular schedule. Check
+      <a href="{{ '/news/' | relative_url }}">township news</a> for cancellations or special meetings.
+    </p>
+  </section>
+
+  <section class="card" aria-labelledby="office-hours-title" id="office-hours">
+    <h2 id="office-hours-title" class="card__title">Office hours</h2>
+    <p>
+      Board members are at the Township Hall on <strong>{{ t.office_hours }}</strong> to
+      take care of township business and answer questions.
+    </p>
+    <p>
+      Need an accommodation to take part in a meeting, such as an interpreter or materials
+      in another format? <a href="{{ '/contact/' | relative_url }}">Contact the Clerk</a> at least five business
+      days before the meeting.
+    </p>
+  </section>
+</div>
+
+<section aria-labelledby="docs-heading" class="section">
+  <h2 id="docs-heading">Documents and records</h2>
+  <p>These documents are currently hosted on the previous township website.</p>
+  <ul class="link-list">
+    {%- for d in site.data.site.government_documents %}
+    <li>
+      {% include external-link.html href=d.href text=d.title class="link-list__title" %}
+      <p>{{ d.description }}</p>
+    </li>
+    {%- endfor %}
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="burn-permits-title" id="burn-permits">
+  <h2 id="burn-permits-title" class="card__title">Burn permits</h2>
+  <p>
+    Burn permits for Claybanks Township are issued by the Michigan Department of Natural
+    Resources. You can apply at any time.
+  </p>
+  <ul>
+    <li>Online: {% include external-link.html href="https://www.michigan.gov/burnpermit" text="michigan.gov/burnpermit" %}</li>
+    <li>By phone: <a href="tel:+18669222876">866-922-2876</a>, 8:00 a.m. to 8:00 p.m., seven days a week</li>
+  </ul>
+</section>

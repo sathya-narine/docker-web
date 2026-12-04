@@ -1,0 +1,57 @@
+---
+title: Contact us
+permalink: /contact/
+lead: Reach the Township Board, Clerk, Treasurer, or park staff.
+---
+{%- assign t = site.data.site.township -%}
+{%- assign tr = site.data.site.treasurer -%}
+{%- assign p = site.data.site.park -%}
+<div class="two-col two-col--wide-left">
+  <section aria-labelledby="form-heading">
+    <h2 id="form-heading">Send a message</h2>
+    <p>Office hours are limited, so it may take a few days to reply.</p>
+
+    {%- comment %} site.js checks the form and shows an error summary (WCAG 3.3.1, 3.3.3) {% endcomment %}
+    <form novalidate aria-describedby="form-required-note" data-accessible-form="contact">
+      <p id="form-required-note" class="small">Fields marked “(required)” must be filled in.</p>
+      {% include form-unavailable.html what="message" %}
+
+      {% include field.html id="recipient" type="select" label="Who should receive your message" required=true options=site.data.site.contact_recipients %}
+      {% include field.html id="name" label="Your name" required=true autocomplete="name" %}
+      {% include field.html id="email" type="email" label="Email address" required=true autocomplete="email" %}
+      {% include field.html id="phone" type="tel" label="Phone number" autocomplete="tel" hint="Include this if you'd like a call back." %}
+      {% include field.html id="subject" label="Subject" %}
+      {% include field.html id="message" type="textarea" label="Your message" required=true maxlength=5000 hint="Please don't include sensitive information such as Social Security or bank account numbers." %}
+
+      {%- comment %} Spam trap: hidden from everyone, including assistive technology {% endcomment %}
+      <div class="honeypot" aria-hidden="true">
+        <label for="website">Leave this field empty</label>
+        <input id="website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <button type="submit" class="button">Send message</button>
+    </form>
+  </section>
+
+  <aside aria-labelledby="direct-heading">
+    <h2 id="direct-heading" class="visually-hidden">Other ways to reach us</h2>
+    <section class="card" aria-labelledby="hall-title" id="hall">
+      <h3 id="hall-title" class="card__title">Township Hall</h3>
+      <address>
+        {{ t.hall.street }}<br>
+        {{ t.hall.city }}, {{ t.hall.state }} {{ t.hall.zip }}
+      </address>
+      <p>Phone: <a href="tel:{{ t.phone.tel }}">{{ t.phone.display }}</a></p>
+      <p>Office hours: {{ t.office_hours }}</p>
+    </section>
+    <section class="card" aria-labelledby="treasurer-title" id="treasurer">
+      <h3 id="treasurer-title" class="card__title">Treasurer</h3>
+      <p><a href="mailto:{{ tr.email }}">{{ tr.email }}</a></p>
+    </section>
+    <section class="card" aria-labelledby="park-title" id="park">
+      <h3 id="park-title" class="card__title">Township Park</h3>
+      <p>Phone: <a href="tel:{{ p.phone.tel }}">{{ p.phone.display }}</a></p>
+      <p><a href="mailto:{{ p.email }}">{{ p.email }}</a></p>
+    </section>
+  </aside>
+</div>

@@ -1,6 +1,9 @@
-node_modules
-dist
-/backend/data/
+# Jekyll build output and caches (GitHub Pages builds its own copy)
+_site/
+.jekyll-cache/
+.jekyll-metadata
+.sass-cache/
 .env
+# Original full-size photos stay local; only the processed WebP files are published
 originals/*
 !originals/README.md

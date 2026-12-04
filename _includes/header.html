@@ -1,0 +1,41 @@
+{%- assign t = site.data.site.township -%}
+<header class="site-header">
+  <div class="utility-bar">
+    <div class="container utility-bar__inner">
+      <span>Township Hall office hours: <strong>{{ t.office_hours }}</strong></span>
+      <a href="tel:{{ t.phone.tel }}">Call {{ t.phone.display }}</a>
+    </div>
+  </div>
+
+  <div class="container header__inner">
+    <a class="brand" href="{{ '/' | relative_url }}">
+      {%- comment %} Decorative: the township name is right next to it as text {% endcomment %}
+      <img class="brand__mark" src="{{ '/images/township-seal.webp' | relative_url }}" alt="" width="160" height="160">
+      <span class="brand__text">
+        <span class="brand__name">{{ t.name }}</span>
+        <span class="brand__sub">{{ t.county }}</span>
+      </span>
+    </a>
+
+    {%- comment %} Shown on small screens only; site.js makes it open and close the menu {% endcomment %}
+    <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="primary-nav">
+      <span class="menu-toggle__icon" aria-hidden="true"></span>Menu
+    </button>
+  </div>
+
+  <nav id="primary-nav" aria-label="Main" class="primary-nav">
+    <ul class="container primary-nav__list">
+      {%- for item in site.data.site.nav %}
+        {%- if item.url == '/' -%}
+          {%- if page.url == '/' or page.url == '/index.html' %}{% assign current = true %}{% else %}{% assign current = false %}{% endif -%}
+        {%- else -%}
+          {%- assign current = false -%}
+          {%- assign prefix_len = item.url | size -%}
+          {%- assign page_prefix = page.url | slice: 0, prefix_len -%}
+          {%- if page_prefix == item.url %}{% assign current = true %}{% endif -%}
+        {%- endif %}
+      <li><a{% if current %} aria-current="page"{% endif %} href="{{ item.url | relative_url }}">{{ item.label }}</a></li>
+      {%- endfor %}
+    </ul>
+  </nav>
+</header>

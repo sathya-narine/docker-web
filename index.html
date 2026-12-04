@@ -1,0 +1,67 @@
+---
+title: Home
+heading: Welcome to Claybanks Township
+lead: A rural lakeshore community in Oceana County, Michigan, serving residents since 1855.
+banner: lakeshore
+---
+{%- assign t = site.data.site.township -%}
+{%- comment %}
+  DOM order matches visual order: left column (About), then right column
+  (Board meeting, Latest news). On phones they stack in this same order.
+{% endcomment -%}
+<div class="two-col two-col--top section">
+  <section aria-labelledby="about-heading" class="card card--media">
+    {%- comment %} Opens on the finished hall, then steps through how it was built {% endcomment %}
+    {%- assign last = site.data.images.hall_timeline.size | minus: 1 %}
+    {% include slideshow.html slides=site.data.images.hall_timeline start=last label="Township Hall construction photos" mode="autoplay" sizes="(min-width: 52rem) 34rem, 100vw" class="slideshow--card" %}
+    <h2 id="about-heading" class="card__title">About Claybanks Township</h2>
+    <p>
+      Claybanks Township was established in 1855 as one of the three original townships of
+      Oceana County. Its present boundaries were set in 1866, when parts were split off to
+      form new townships.
+    </p>
+    <p>
+      Small family farms shaped the township's early years. Today it is a rural bedroom
+      community, with small residential areas set among farmland and natural habitat along
+      the Lake Michigan shore. The Township Board works to make sure development does not
+      exceed what the land and its resources can support.
+    </p>
+    <p><a href="{{ '/township-hall/' | relative_url }}">See how the new hall was built</a></p>
+  </section>
+
+  <div class="stack">
+    <section aria-labelledby="meeting-heading" class="card card--accent">
+      <h2 id="meeting-heading" class="card__title">Next Board meeting</h2>
+      {%- comment %} site.js fills in the date; without JavaScript the regular schedule shows {% endcomment %}
+      <p class="big-date">
+        <time data-next-meeting>Second Monday of each month</time><br>
+        7:00 p.m.
+      </p>
+      <p>
+        {{ t.hall.name }}, {{ t.hall.street }}, {{ t.hall.city }}. Meetings are
+        open to the public and held on the second Monday of each month.
+      </p>
+      <p><a href="{{ '/government/' | relative_url }}">Board meetings and minutes</a></p>
+    </section>
+
+    <section aria-labelledby="news-heading" class="card card--news">
+      <h2 id="news-heading" class="card__title">Latest news</h2>
+      {% include news-list.html limit=3 heading_level=3 %}
+      <p><a href="{{ '/news/' | relative_url }}">All news<span class="visually-hidden"> articles</span></a></p>
+    </section>
+  </div>
+</div>
+
+<section aria-labelledby="tasks-heading" class="section">
+  <h2 id="tasks-heading">How can we help you today?</h2>
+  <ul class="task-grid">
+    {%- for task in site.data.site.home_tasks %}
+    <li>
+      <a href="{{ task.url | relative_url }}" class="task-card">
+        <span class="task-card__title">{{ task.title }}</span>
+        <span class="task-card__text">{{ task.text }}</span>
+      </a>
+    </li>
+    {%- endfor %}
+  </ul>
+</section>

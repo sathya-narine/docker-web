@@ -1,0 +1,31 @@
+---
+title: Tax information
+permalink: /taxes/
+lead: Pay your property taxes or look up tax records.
+---
+{%- assign t = site.data.site.township -%}
+{%- assign tr = site.data.site.treasurer -%}
+<div class="action-row">
+  {% include external-link.html href=tr.pay_online text="Pay property taxes online" class="button" %}
+  {% include external-link.html href=tr.search_records text="Search property tax records" class="button button--secondary" %}
+</div>
+
+<div class="two-col section">
+  <section class="card" aria-labelledby="mail-title" id="mail">
+    <h2 id="mail-title" class="card__title">Pay by mail</h2>
+    <p>Mail property tax payments to:</p>
+    <address>
+      {{ tr.title }}<br>
+      {{ tr.street }}<br>
+      {{ tr.city }}
+    </address>
+  </section>
+  <section class="card" aria-labelledby="questions-title" id="questions">
+    <h2 id="questions-title" class="card__title">Questions about your taxes</h2>
+    <p>Email the Treasurer at <a href="mailto:{{ tr.email }}">{{ tr.email }}</a>.</p>
+    <p>
+      For questions about assessments or property values, call the Township Hall at
+      <a href="tel:{{ t.phone.tel }}">{{ t.phone.display }}</a>.
+    </p>
+  </section>
+</div>

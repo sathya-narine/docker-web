@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {%- comment %} Only this site's own files may load (no third-party scripts or styles) {% endcomment %}
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'">
+  <meta name="description" content="{{ site.description | strip }}">
+  <meta name="theme-color" content="#0b4f6c">
+  <link rel="icon" href="{{ '/favicon.png' | relative_url }}" type="image/png">
+  {%- comment %} Unique, descriptive page titles (WCAG 2.4.2) {% endcomment %}
+  <title>{% if page.url == '/' %}Claybanks Township, Oceana County, Michigan{% else %}{{ page.title }} | Claybanks Township{% endif %}</title>
+  {%- comment %} Tiny and blocking on purpose: marks JavaScript as available before the page paints {% endcomment %}
+  <script src="{{ '/assets/js/js-enabled.js' | relative_url }}"></script>
+  <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}">
+  <script src="{{ '/assets/js/site.js' | relative_url }}" defer></script>
+</head>
+<body>
+  {%- comment %} WCAG 2.4.1 Bypass Blocks: first focusable element on every page {% endcomment %}
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {% include header.html %}
+  <main id="main-content" tabindex="-1">
+    {% include hero.html %}
+    <div class="container page-body">
+{{ content }}
+    </div>
+  </main>
+  {% include footer.html %}
+</body>
+</html>

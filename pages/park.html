@@ -1,0 +1,48 @@
+---
+title: Claybanks Township Park
+permalink: /park/
+lead: "90 acres and 2,700 feet of Lake Michigan shoreline: swimming, campfires, and camping in Oceana County."
+---
+{%- assign p = site.data.site.park -%}
+<div class="action-row">
+  {% include external-link.html href=p.camping_url text="Camping information and rates" class="button" %}
+  {% include external-link.html href=p.directions_url text="Directions to the park" class="button button--secondary" %}
+</div>
+
+<section aria-labelledby="photos-heading" class="section park-photos">
+  <h2 id="photos-heading">Park photos</h2>
+  {% include slideshow.html slides=site.data.images.park_photos mode="manual" wide=true label="Township Park photos" sizes="(min-width: 60rem) 56rem, 100vw" %}
+</section>
+
+<div class="two-col section">
+  <section class="card" aria-labelledby="season-title" id="season">
+    <h2 id="season-title" class="card__title">Season and rules</h2>
+    <dl class="details-list">
+      <dt>Park season</dt>
+      <dd>{{ p.season }}</dd>
+      <dt>Pets</dt>
+      <dd>Allowed on a leash</dd>
+      <dt>Alcohol</dt>
+      <dd>Not allowed</dd>
+    </dl>
+  </section>
+  <section class="card" aria-labelledby="park-contact-title" id="park-contact">
+    <h2 id="park-contact-title" class="card__title">Contact the park</h2>
+    <dl class="details-list">
+      <dt>Park manager</dt>
+      <dd>{{ p.manager }}</dd>
+      <dt>Phone</dt>
+      <dd><a href="tel:{{ p.phone.tel }}">{{ p.phone.display }}</a></dd>
+      <dt>Email</dt>
+      <dd><a href="mailto:{{ p.email }}">{{ p.email }}</a></dd>
+    </dl>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="park-access-title" id="park-access">
+  <h2 id="park-access-title" class="card__title">Accessibility at the park</h2>
+  <p>
+    If you have questions about accessible campsites, parking, or beach access, or need an
+    accommodation during your visit, contact the park manager before you arrive.
+  </p>
+</section>

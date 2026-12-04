@@ -1,0 +1,28 @@
+---
+title: Cemeteries
+permalink: /cemeteries/
+lead: Burial lots, records, and cemetery questions.
+---
+{%- assign t = site.data.site.township -%}
+{%- comment %}
+  Photo card on the left, info card on the right, both the same height;
+  on phones the photo comes first.
+{% endcomment -%}
+<div class="two-col two-col--equal">
+  <div class="card card--photo">
+    {% include picture.html img=site.data.images.cemeteries class="card--photo__img" sizes="(min-width: 52rem) 34rem, 100vw" %}
+  </div>
+  <section class="card" aria-labelledby="info-title" id="info">
+    <h2 id="info-title" class="card__title">Cemetery information</h2>
+    <p>
+      For burial lots, records, and cemetery rules, call the Township Hall at
+      <a href="tel:{{ t.phone.tel }}">{{ t.phone.display }}</a> during office
+      hours ({{ t.office_hours }}), or <a href="{{ '/contact/' | relative_url }}">send us a message</a>.
+    </p>
+    <p>
+      A cemetery information document is available on the
+      {% include external-link.html href="https://www.claybankstownship.org/claybanks-township-cemeteries/" text="previous township website" %}.
+      It is a Word document. If you need it in another format, contact us and we will provide it.
+    </p>
+  </section>
+</div>

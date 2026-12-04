@@ -1,0 +1,24 @@
+{%- comment -%}
+  Latest news, newest first. Articles live in _news/ (one Markdown file each).
+  Params: limit (optional), heading_level (2 or 3)
+{%- endcomment -%}
+{%- assign articles = site.news | sort: 'date' | reverse -%}
+{%- if include.limit %}{% assign articles = articles | slice: 0, include.limit %}{% endif -%}
+{%- assign h = include.heading_level | default: 2 -%}
+<div>
+  {%- if articles.size == 0 %}
+  <p>There is no news at this time.</p>
+  {%- else %}
+  <ul class="news-list">
+    {%- for n in articles %}
+    <li class="news-item">
+      <article>
+        <h{{ h }} class="news-item__title"><a href="{{ n.url | relative_url }}">{{ n.title }}</a></h{{ h }}>
+        <p class="news-item__date"><time datetime="{{ n.date | date: '%Y-%m-%d' }}">{{ n.date | date: '%A, %B %-d, %Y' }}</time></p>
+        <p>{{ n.summary }}</p>
+      </article>
+    </li>
+    {%- endfor %}
+  </ul>
+  {%- endif %}
+</div>

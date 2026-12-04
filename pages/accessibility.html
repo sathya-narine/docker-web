@@ -1,0 +1,85 @@
+---
+title: Accessibility statement
+permalink: /accessibility/
+lead: Claybanks Township wants everyone to be able to use this website and take part in township services.
+---
+{%- assign t = site.data.site.township -%}
+<div class="prose">
+  <h2>Our commitment</h2>
+  <p>
+    We aim for this website to meet the
+    {% include external-link.html href="https://www.w3.org/TR/WCAG21/" text="Web Content Accessibility Guidelines (WCAG) 2.1" %}
+    at Level AA. That is the standard required of state and local governments under
+    Title II of the Americans with Disabilities Act (ADA).
+  </p>
+
+  <h2>What we've done</h2>
+  <ul>
+    <li>Every page works with a keyboard alone and has a “Skip to main content” link.</li>
+    <li>Text and controls meet WCAG color contrast requirements.</li>
+    <li>Pages can be zoomed to 400% without content being cut off or needing sideways scrolling.</li>
+    <li>Headings, landmarks, and labels are structured for screen readers.</li>
+    <li>Forms explain errors in text and move focus to a summary of what to fix.</li>
+    <li>Animation is turned off if you've set your device to reduce motion.</li>
+    <li>Links to other websites are clearly marked.</li>
+  </ul>
+
+  <h2>Known limitations</h2>
+  <p>
+    Some older documents, such as meeting minutes and forms, are still hosted on the
+    previous township website and may not be fully accessible. If you need any document in
+    another format, such as large print or an accessible electronic file, we will provide it
+    at no cost.
+  </p>
+
+  <h2>Other ways to get help</h2>
+  <p>
+    Call the Township Hall at <a href="tel:{{ t.phone.tel }}">{{ t.phone.display }}</a>,
+    visit during office hours ({{ t.office_hours }}), or
+    <a href="{{ '/contact/' | relative_url }}">send us a message</a>. Michigan Relay users can dial 711.
+  </p>
+</div>
+
+<section aria-labelledby="report" class="section form-section">
+  <h2 id="report">Report an accessibility barrier</h2>
+  <p>
+    Tell us about anything on this site that was hard to use. We aim to respond within five
+    business days.
+  </p>
+
+  <form novalidate data-accessible-form="accessibility">
+    {% include form-unavailable.html what="report" %}
+
+    {% include field.html id="pageUrl" label="Page or document with the problem" hint="A web address or page name, for example “Tax information”." %}
+    {% include field.html id="description" type="textarea" label="Describe the problem" required=true maxlength=5000 hint="What were you trying to do, and what happened?" %}
+    {% include field.html id="assistiveTech" label="Assistive technology or browser you use" hint="For example: NVDA with Firefox, VoiceOver on iPhone, screen magnifier." %}
+
+    <fieldset class="fieldset" data-label="How should we contact you">
+      <legend>How should we contact you <span class="field__req">(required)</span></legend>
+      <div class="radio">
+        <input type="radio" id="contactMethod" name="contactMethod" value="email">
+        <label for="contactMethod">Email</label>
+      </div>
+      <div class="radio">
+        <input type="radio" id="contactMethod-phone" name="contactMethod" value="phone">
+        <label for="contactMethod-phone">Phone</label>
+      </div>
+      <div class="radio">
+        <input type="radio" id="contactMethod-none" name="contactMethod" value="none">
+        <label for="contactMethod-none">No reply needed</label>
+      </div>
+    </fieldset>
+
+    {% include field.html id="name" label="Your name" autocomplete="name" %}
+    {%- comment %} site.js marks Email or Phone "(required)" to match the chosen contact method {% endcomment %}
+    {% include field.html id="email" type="email" label="Email address" autocomplete="email" %}
+    {% include field.html id="phone" type="tel" label="Phone number" autocomplete="tel" %}
+
+    <div class="honeypot" aria-hidden="true">
+      <label for="website">Leave this field empty</label>
+      <input id="website" name="website" tabindex="-1" autocomplete="off">
+    </div>
+
+    <button type="submit" class="button">Send report</button>
+  </form>
+</section>

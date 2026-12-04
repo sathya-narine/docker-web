@@ -1,0 +1,35 @@
+{%- assign t = site.data.site.township -%}
+<footer class="site-footer">
+  <div class="container footer__grid">
+    <section aria-labelledby="footer-visit">
+      <h2 id="footer-visit">Visit us</h2>
+      <address>
+        {{ t.hall.name }}<br>
+        {{ t.hall.street }}<br>
+        {{ t.hall.city }}, {{ t.hall.state }} {{ t.hall.zip }}
+      </address>
+      <p>
+        <a href="{{ t.hall.map_url }}">Get directions<span class="visually-hidden"> to the Township Hall (Google Maps)</span></a>
+      </p>
+    </section>
+    <section aria-labelledby="footer-contact">
+      <h2 id="footer-contact">Contact</h2>
+      <p>Phone: <a href="tel:{{ t.phone.tel }}">{{ t.phone.display }}</a></p>
+      <p>Office hours: {{ t.office_hours }}</p>
+      <p><a href="{{ '/contact/' | relative_url }}">Send us a message</a></p>
+    </section>
+    <section aria-labelledby="footer-links">
+      <h2 id="footer-links">Helpful links</h2>
+      <ul class="plain-list">
+        <li><a href="{{ '/accessibility/' | relative_url }}">Accessibility statement</a></li>
+        <li><a href="{{ '/accessibility/' | relative_url }}#report">Report an accessibility barrier</a></li>
+        <li><a href="{{ '/government/' | relative_url }}">Meeting minutes and documents</a></li>
+        <li><a href="{{ '/news/' | relative_url }}">Township news</a></li>
+        <li><a href="{{ '/township-hall/' | relative_url }}">Our new Township Hall</a></li>
+      </ul>
+    </section>
+  </div>
+  <div class="container footer__legal">
+    <p>&copy; <span data-current-year>{{ site.time | date: '%Y' }}</span> {{ t.name }}, {{ t.county }}.</p>
+  </div>
+</footer>

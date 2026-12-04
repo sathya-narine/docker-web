@@ -1,0 +1,36 @@
+# Claybanks Township website, built by GitHub Pages (Jekyll).
+#
+# The site is published at https://sathya-narine.github.io/docker-web/
+# When you move to a custom domain (e.g. claybankstownship.org):
+#   1. set   url: "https://claybankstownship.org"   and   baseurl: ""
+#   2. add the domain under Settings > Pages in GitHub
+url: "https://sathya-narine.github.io"
+baseurl: "/docker-web"
+
+title: Claybanks Township
+description: >-
+  Official information for Claybanks Township, Oceana County, Michigan: board
+  meetings, taxes, elections, the township park, and how to contact us.
+
+# News articles: one Markdown file per article in _news/ (edited with Sveltia CMS
+# at /admin/). Each article gets its own page at /news/<file-name>/.
+collections:
+  news:
+    output: true
+    permalink: /news/:name/
+
+defaults:
+  - scope: { path: "" }
+    values: { layout: default }
+  - scope: { path: "", type: news }
+    values: { layout: article }
+
+markdown: kramdown
+
+# The home page is index.html; every other page is in pages/ (each sets its
+# own web address with "permalink"). Everything below is not part of the site.
+exclude:
+  - README.md
+  - tests/
+  - scripts/
+  - originals/

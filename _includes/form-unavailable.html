@@ -1,0 +1,14 @@
+{%- comment -%}
+  Online sending isn't set up yet (the site has no server). After the form
+  passes its checks, site.js shows this message and moves focus to it, so
+  nobody thinks their message was sent. Replace when a form service is chosen.
+{%- endcomment -%}
+{%- assign t = site.data.site.township -%}
+<div class="notice notice--warning" tabindex="-1" role="status" data-form-unavailable hidden>
+  <h3>Online messages aren't available yet</h3>
+  <p>
+    Your {{ include.what }} has not been sent. Please call the Township Hall at
+    <a href="tel:{{ t.phone.tel }}">{{ t.phone.display }}</a> during office hours
+    ({{ t.office_hours }}), or email the official you need.
+  </p>
+</div>

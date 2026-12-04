@@ -1,0 +1,11 @@
+{%- comment -%}
+  Responsive, accessible image.
+   - alt comes from _data/images.yml: describe what the photo shows (WCAG 1.1.1).
+   - width/height prevent layout shift while loading.
+   - srcset lets phones download the smaller file.
+  Params: img (from images.yml), class, sizes (default 100vw), eager (true/false)
+{%- endcomment -%}
+{%- assign img = include.img -%}
+{%- capture small %}{{ '/images/' | relative_url }}{{ img.name }}-{{ img.small }}.webp{% endcapture -%}
+{%- capture large %}{{ '/images/' | relative_url }}{{ img.name }}-{{ img.large }}.webp{% endcapture -%}
+<img{% if include.class %} class="{{ include.class }}"{% endif %} src="{{ small }}" srcset="{{ small }} {{ img.small }}w, {{ large }} {{ img.large }}w" sizes="{{ include.sizes | default: '100vw' }}" width="{{ img.width }}" height="{{ img.height }}" alt="{{ img.alt | escape }}" loading="{% if include.eager %}eager{% else %}lazy{% endif %}" decoding="async"{% if include.eager %} fetchpriority="high"{% endif %}>

@@ -1,0 +1,26 @@
+# Sveltia CMS settings (https://github.com/sveltia/sveltia-cms)
+# Open https://sathya-narine.github.io/docker-web/admin/ and sign in with GitHub.
+# Saving an article commits a Markdown file to _news/ and GitHub Pages
+# rebuilds the site in about a minute.
+backend:
+  name: github
+  repo: sathya-narine/docker-web
+  branch: main
+
+media_folder: images/news
+public_folder: /docker-web/images/news
+
+collections:
+  - name: news
+    label: News
+    label_singular: Article
+    folder: _news
+    create: true
+    slug: "{{slug}}"          # file name = web address: /news/<slug>/
+    summary: "{{title}} ({{date}})"
+    sortable_fields: [date, title]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: date, label: Date, widget: datetime, time_format: false, date_format: "YYYY-MM-DD", format: "YYYY-MM-DD" }
+      - { name: summary, label: Summary, widget: text, hint: "One or two sentences shown in the news list." }
+      - { name: body, label: Article, widget: markdown, hint: "Use headings in order (Heading 2, then 3). Describe any images in their alt text." }

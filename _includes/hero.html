@@ -1,0 +1,35 @@
+{%- comment -%}
+  Page heading area. Every page has exactly one <h1> (WCAG 1.3.1, 2.4.6).
+  Uses page.heading (or page.title) and page.lead from the page's front matter.
+  Home page: full-width banner photo (page.banner). The photo and the text
+  panel share one cell, so the banner grows with the text: enlarged or zoomed
+  text is never clipped (WCAG 1.4.4, 1.4.12). Text sits on a solid panel, so
+  contrast doesn't depend on the photo (1.4.3). On narrow screens the panel
+  stacks below the photo (1.4.10).
+{%- endcomment -%}
+{%- assign heading = page.heading | default: page.title -%}
+{%- if page.banner -%}
+{%- assign banner_img = site.data.images[page.banner] -%}
+<div class="banner">
+  {% include picture.html img=banner_img class="banner__img" sizes="100vw" eager=true %}
+  <div class="banner__content container">
+    <div class="banner__panel">
+      <h1 tabindex="-1">{{ heading }}</h1>
+      {%- if page.lead %}
+      <p class="page-hero__lead">{{ page.lead }}</p>
+      {%- endif %}
+    </div>
+  </div>
+</div>
+{%- else -%}
+<div class="page-hero page-hero--{{ page.variant | default: 'default' }}">
+  <div class="container page-hero__inner">
+    <div class="page-hero__text">
+      <h1 tabindex="-1">{{ heading }}</h1>
+      {%- if page.lead %}
+      <p class="page-hero__lead">{{ page.lead }}</p>
+      {%- endif %}
+    </div>
+  </div>
+</div>
+{%- endif -%}

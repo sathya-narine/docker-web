@@ -1,0 +1,11 @@
+---
+layout: default
+---
+{%- comment %} One news article. Body is the Markdown below the front matter. {% endcomment %}
+<div class="prose">
+  <article>
+    <p class="news-item__date">Posted <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: '%A, %B %-d, %Y' }}</time></p>
+    {{ content }}
+  </article>
+  <p><a href="{{ '/news/' | relative_url }}">Back to all news</a></p>
+</div>

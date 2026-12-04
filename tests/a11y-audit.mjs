@@ -1,11 +1,12 @@
 // Automated WCAG 2.1 A/AA audit with axe-core + Playwright.
-// Run with: docker compose up -d   then   ./tests/run-audit.sh
+// Run with: ./tests/run-audit.sh   (checks the live GitHub Pages site)
+// To check another copy: BASE_URL=http://host.docker.internal:4000/docker-web ./tests/run-audit.sh
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
-const BASE = process.env.BASE_URL || 'http://host.docker.internal:8080';
-const pages = ['/', '/government', '/elections', '/taxes', '/park', '/cemeteries',
-  '/news', '/news/office-hours', '/township-hall', '/contact', '/accessibility', '/does-not-exist'];
+const BASE = process.env.BASE_URL || 'https://sathya-narine.github.io/docker-web';
+const pages = ['/', '/government/', '/elections/', '/taxes/', '/park/', '/cemeteries/',
+  '/news/', '/township-hall/', '/contact/', '/accessibility/', '/does-not-exist/'];
 const viewports = [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile-320', width: 320, height: 640 }];
 
 const browser = await chromium.launch();
@@ -35,7 +36,7 @@ for (const vp of viewports) {
 
 // Keyboard checks
 const page = await (await browser.newContext()).newPage();
-await page.goto(BASE + '/contact', { waitUntil: 'networkidle' });
+await page.goto(BASE + '/contact/', { waitUntil: 'networkidle' });
 await page.keyboard.press('Tab');
 const first = await page.evaluate(() => document.activeElement.textContent.trim());
 console.log(`${first === 'Skip to main content' ? 'PASS' : 'FAIL'} first Tab stop is skip link ("${first}")`);
@@ -51,12 +52,47 @@ console.log(`${r.violations.length ? 'FAIL' : 'PASS'} contact form in error stat
 r.violations.forEach((v) => console.log(`   - ${v.id}: ${v.help}`));
 failures += r.violations.length;
 
-// Client-side navigation moves focus to the new page's h1
-await page.click('nav a[href="/taxes"]');
-await page.waitForURL('**/taxes');
-const tag = await page.evaluate(() => document.activeElement.tagName + ':' + document.activeElement.textContent);
-console.log(`${tag.startsWith('H1') ? 'PASS' : 'FAIL'} route change focuses heading (${tag})`);
-if (!tag.startsWith('H1')) failures++;
+// A filled-in form can't be sent yet (no server): the page must say so and move focus there
+await page.selectOption('#recipient', 'general');
+await page.fill('#name', 'Test Person');
+await page.fill('#email', 'test@example.com');
+await page.fill('#message', 'Hello');
+await page.click('button[type=submit]');
+const notice = await page.evaluate(() => {
+  const el = document.activeElement;
+  return el.matches('[data-form-unavailable]') && !el.hidden ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+});
+console.log(`${notice ? 'PASS' : 'FAIL'} valid submit says message was not sent and focuses it ("${notice.slice(0, 45)}")`);
+if (!notice) failures++;
+
+// Nav marks the current page (aria-current) on real page loads
+await page.click('nav a:text-is("Taxes")');
+await page.waitForURL('**/taxes/');
+const current = await page.locator('nav a[aria-current="page"]').textContent();
+console.log(`${current === 'Taxes' ? 'PASS' : 'FAIL'} nav marks the current page ("${current}")`);
+if (current !== 'Taxes') failures++;
+
+// Phone width: Menu button opens the nav, Escape closes it and returns focus (WCAG 2.1.2)
+const mob = await (await browser.newContext({ viewport: { width: 375, height: 800 } })).newPage();
+await mob.goto(BASE + '/', { waitUntil: 'networkidle' });
+const menu = mob.locator('.menu-toggle');
+await menu.click();
+const opened = await mob.locator('#primary-nav').isVisible();
+await mob.keyboard.press('Escape');
+const closed = !(await mob.locator('#primary-nav').isVisible());
+const back = await menu.evaluate((el) => el === document.activeElement && el.getAttribute('aria-expanded') === 'false');
+const okMenu = opened && closed && back;
+console.log(`${okMenu ? 'PASS' : 'FAIL'} mobile menu opens, Escape closes it and returns focus`);
+if (!okMenu) failures++;
+
+// Without JavaScript, pages still show their content and the menu links
+const nojs = await (await browser.newContext({ javaScriptEnabled: false, viewport: { width: 375, height: 800 } })).newPage();
+await nojs.goto(BASE + '/government/', { waitUntil: 'networkidle' });
+const navShown = await nojs.locator('#primary-nav').isVisible();
+const fallback = await nojs.locator('[data-upcoming-meetings]').textContent();
+const okNoJs = navShown && fallback.includes('Second Monday');
+console.log(`${okNoJs ? 'PASS' : 'FAIL'} works without JavaScript (menu links visible, meeting schedule shown)`);
+if (!okNoJs) failures++;
 
 // Home page Township Hall slideshow: auto-advances, can be paused (WCAG 2.2.2),
 // and respects reduced motion
@@ -94,7 +130,7 @@ await rmCtx.close();
 
 // Township Park slideshow: Previous/Next by keyboard, wraps, announces photo + description
 const pk = await (await browser.newContext()).newPage();
-await pk.goto(BASE + '/park', { waitUntil: 'networkidle' });
+await pk.goto(BASE + '/park/', { waitUntil: 'networkidle' });
 const pLive = pk.locator('.slideshow [aria-live="polite"]');
 const pNext = pk.getByRole('button', { name: 'Next photo' });
 const pPrev = pk.getByRole('button', { name: 'Previous photo' });

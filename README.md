@@ -3,73 +3,119 @@
 A redesign of <https://www.claybankstownship.org/> built to meet **WCAG 2.1 Level AA**,
 the standard required for state and local government websites under ADA Title II.
 
-- **frontend/**: React 18 + Vite. The Docker build runs `eslint-plugin-jsx-a11y` (strict),
-  so accessibility lint errors fail the build.
-- **backend/**: Node.js + Express. Serves the built React pages and a small API:
-  - `GET /api/news`, `GET /api/news/:slug`
-  - `POST /api/contact`, `POST /api/accessibility-report` (validated, rate-limited,
-    saved to `/app/data/*.jsonl`)
-- **tests/**: automated axe-core audit (Playwright) of every page at 1280px and 320px.
+It is a static website hosted on **GitHub Pages**: plain HTML pages, one stylesheet and
+one small JavaScript file. There is no server and no framework.
 
-## Run it
+- **index.html**: the home page. **pages/**: every other page (Government, Park, News…).
+  GitHub Pages builds the site with Jekyll (built in to GitHub Pages) and publishes it at
+  <https://sathya-narine.github.io/docker-web/>.
+- **_data/**, **_includes/**, **_layouts/**, **assets/**, **images/**: shared content,
+  header/footer, styles, script and photos used by every page.
+- **_news/**: news articles. **admin/**: Sveltia CMS for editing news in the browser.
+- **tests/**: automated axe-core audit (Playwright) of every page at 1280px and 320px,
+  plus keyboard, slideshow, form and no-JavaScript checks.
+- **scripts/process-images.sh**: turns original photos into web-ready WebP files.
+
+## Publish on GitHub Pages (one-time setup)
+
+1. Push this repository to GitHub.
+2. In the repository: **Settings > Pages > Build and deployment**: Source **Deploy from a branch**,
+   Branch **main**, folder **/ (root)**. Save.
+3. After a minute the site is live at <https://sathya-narine.github.io/docker-web/>.
+   Every push to `main` republishes it.
+
+**Custom domain later:** in `_config.yml` set `url` to the domain and `baseurl: ""`,
+update `public_folder` in `admin/config.yml` to `/images/news`, then add the domain
+under **Settings > Pages**.
+
+## Check the site
+
+Push to `main`, wait about a minute, then open the live site. To run the automated
+accessibility audit against it (needs Docker on your computer, not on GitHub):
 
 ```bash
-docker compose up -d --build      # then open http://localhost:8080
-./tests/run-audit.sh              # automated WCAG audit (site must be running)
-docker compose down               # stop
+./tests/run-audit.sh
 ```
 
-How the containers fit together: the `frontend` container builds the React app, copies the
-static files into a shared volume, and exits. The `backend` container then serves those
-files plus the API on port 8080.
-
-View form submissions:
-```bash
-docker compose exec backend cat /app/data/contact.jsonl /app/data/accessibility.jsonl
-```
-
-## Local development (optional, needs Node 20+)
-
-```bash
-cd backend && npm install && npm run dev        # API on :3000
-cd frontend && npm install && npm run dev       # UI on :5173, /api proxied to :3000
-```
+Web addresses stay clean (`/docker-web/park/`, not `/pages/park.html`): each file in `pages/`
+sets its address with `permalink:` at the top.
 
 ## Edit content
-Most text, phone numbers, and links are in `frontend/src/content/site.js`.
-News articles are in `backend/src/data/news.js`.
+
+| What | Where |
+|---|---|
+| Phone numbers, office hours, addresses, links, menu | `_data/site.yml` |
+| Photos and their alt text, slideshow order | `_data/images.yml` |
+| Page text | `pages/<page>.html` (e.g. `pages/park.html`); home page: `index.html` |
+| Header and footer | `_includes/header.html`, `_includes/footer.html` |
+| Styles | `assets/css/site.css` |
+| Menu button, slideshows, meeting dates, form checks | `assets/js/site.js` |
+
+### News
+
+Each article is a Markdown file in `_news/`, shown at `/news/<file-name>/` and listed
+newest first on the home page and the News page:
+
+```markdown
+---
+title: January Board Meeting
+date: 2027-01-12
+summary: One or two sentences shown in the news list.
+---
+The article text, in Markdown.
+```
+
+Or edit news in the browser with **Sveltia CMS** at `/admin/` (settings in
+`admin/config.yml`). Signing in needs a GitHub account with access to this repository;
+see the Sveltia CMS documentation for the sign-in options.
+
+### Photos
+
+Put originals in `originals/`, run `./scripts/process-images.sh`, and paste the printed entries
+into `_data/images.yml` with alt text that describes what the photo shows.
+
+## Contact forms
+
+The Contact and "Report an accessibility barrier" forms check what people type and explain any
+errors accessibly, but **they don't send anything yet**: GitHub Pages has no server. After the
+checks pass, the page says the message was not sent and gives the phone number. To make them send,
+connect a form service later.
 
 ## WCAG 2.1 AA: what's implemented and where
 
 | Criterion | Implementation |
 |---|---|
-| 1.1.1 Non-text content | Decorative SVGs use `aria-hidden`; no meaningful images without text |
-| 1.3.1 Info & relationships | Semantic landmarks (`header`/`nav`/`main`/`footer`), one `h1` per page, ordered headings, `<table>` with `caption`/`th scope`, `<dl>`, `<fieldset>`/`<legend>` |
+| 1.1.1 Non-text content | Every photo has descriptive alt text; decorative SVGs use `aria-hidden`; the header seal uses `alt=""` because the township name is next to it |
+| 1.3.1 Info & relationships | Semantic landmarks (`header`/`nav`/`main`/`footer`), one `h1` per page, ordered headings, `<table>` with `caption`/`th scope`, `<dl>`, `<fieldset>`/`<legend>`, photo timeline as an ordered list |
+| 1.3.2 Meaningful sequence | Source order matches visual order; two-column layouts stack in the same order on phones |
 | 1.3.5 Identify input purpose | `autocomplete="name/email/tel"` |
 | 1.4.1 Use of color | Links underlined; required fields and errors stated in text; current nav item shown with a bar |
 | 1.4.3 / 1.4.11 Contrast | Every text pair ≥ 4.5:1 (most ≥ 7:1); input borders and focus rings ≥ 3:1 |
 | 1.4.4 / 1.4.10 Resize & Reflow | rem units, fluid grids; no horizontal scrolling at 320px (tested) |
 | 1.4.12 Text spacing | No fixed heights on text containers |
 | 2.1.1 Keyboard | All controls are native elements; Escape closes the mobile menu |
+| 2.2.2 Pause, stop, hide | Home slideshow has a visible Pause button and doesn't auto-play when the device asks for reduced motion |
 | 2.4.1 Bypass blocks | "Skip to main content" link (first Tab stop) |
-| 2.4.2 Page titled | Unique `document.title` per route |
-| 2.4.3 Focus order | Focus moves to the new `h1` after navigation, to the error summary after a failed submit, and to the confirmation after success |
+| 2.4.2 Page titled | Unique `<title>` on every page |
+| 2.4.3 Focus order | Focus moves to the error summary after a failed submit and to the "not sent" message after a valid one; slideshow buttons keep focus |
 | 2.4.4 Link purpose | Descriptive link text; external links announced "(external website)" |
 | 2.4.7 Focus visible | 3px high-contrast outline on every focusable element |
 | 2.5.5 Target size (AAA, best practice) | Buttons and inputs are at least 44px tall |
 | 3.1.1 Language | `<html lang="en">` |
 | 3.3.1–3.3.3 Errors | Inline errors linked with `aria-describedby`, `aria-invalid`, an error summary with links to fields, specific fix instructions |
-| 4.1.2 Name, role, value | Native controls; menu button uses `aria-expanded`/`aria-controls`; `aria-current="page"` |
-| 4.1.3 Status messages | `aria-live` for news loading; `role="status"` on confirmations |
+| 4.1.2 Name, role, value | Native controls; menu button uses `aria-expanded`/`aria-controls`; `aria-current="page"`; slideshows follow the WAI-ARIA carousel pattern |
+| 4.1.3 Status messages | Park slideshow announces "Photo X of Y" and the photo's description; form messages use `role="status"` and receive focus |
 | Preferences | `prefers-reduced-motion`, Windows High Contrast (`forced-colors`), print styles |
-| Home banner | Text on a solid panel (contrast never depends on the photo); no fixed height, so zoomed or respaced text isn't clipped; stacks below the photo on narrow screens; single still image, not a carousel |
-| ADA Title II | Accessibility statement + barrier-report form at `/accessibility` |
+| Home banner | Text on a solid panel (contrast never depends on the photo); no fixed height, so zoomed or respaced text isn't clipped; stacks below the photo on narrow screens |
+| Without JavaScript | Menu links stay visible, the first photo of each slideshow shows, and meeting dates read "Second Monday of each month" |
+| ADA Title II | Accessibility statement + barrier-report form at `/accessibility/` |
 
 ## Manual testing checklist (automated tools catch only ~30–40% of issues)
 - [ ] Keyboard only: Tab through every page; check focus is visible and the order is logical
 - [ ] Screen reader: NVDA + Firefox/Chrome (Windows), VoiceOver + Safari (Mac/iPhone)
 - [ ] Zoom the browser to 200% and 400%
 - [ ] Windows High Contrast mode
+- [ ] Device set to reduce motion: the home slideshow should not auto-play
 - [ ] Lighthouse accessibility score / WAVE extension
 
 ## Open content questions for the township
@@ -80,16 +126,19 @@ News articles are in `backend/src/data/news.js`.
    Township (apparently copied from another township). This site keeps only the statewide DNR info.
 3. Documents (minutes, budget, cemetery .docx) still link to the old site and should be
    converted to accessible HTML or tagged PDFs.
-4. **Photos** come from the current township website (resized to WebP, metadata stripped).
-   Confirm the township is happy for them to be reused, and check the timeline captions in
-   `frontend/src/content/images.js`, especially that the old hall was removed by a
-   *controlled burn*. A group photo of residents was intentionally left out, because
-   publishing identifiable people needs their consent.
+4. **Photos** come from the current township website and township photo collection (resized to
+   WebP, metadata stripped). Confirm the township is happy for them to be reused, and check the
+   timeline captions in `_data/images.yml`, especially that the old hall was removed by a
+   *controlled burn*.
+5. The Cemeteries page shows a group photo of identifiable residents, including children.
+   Confirm the people pictured agree to it being on the public website.
+6. The contact forms don't send anything yet (see above): choose how messages should reach the
+   township.
 
 ## Images and accessibility
-- Every photo has descriptive `alt` text (WCAG 1.1.1). The header seal uses `alt=""`
-  because the township name is right next to it.
+- Every photo has descriptive `alt` text (WCAG 1.1.1), kept in `_data/images.yml`.
 - `width`/`height` attributes prevent layout shift; `srcset` serves smaller files to phones;
   below-the-fold images lazy-load.
-- To add a photo: put `name-600.webp` and `name-1200.webp` in `frontend/public/images/`,
-  add an entry with `alt` text to `content/images.js`, and render it with `<Picture img={...} />`.
+- To add a photo: run `./scripts/process-images.sh`, add the printed entry with `alt` text to
+  `_data/images.yml`, and show it in a page with
+  `{% include picture.html img=site.data.images.your_photo %}`.

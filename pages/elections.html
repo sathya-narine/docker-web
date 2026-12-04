@@ -1,0 +1,45 @@
+---
+title: Elections
+permalink: /elections/
+lead: Election dates, voter registration, and absentee voting.
+---
+{%- assign t = site.data.site.township -%}
+<section class="card" aria-labelledby="dates-title" id="dates">
+  <h2 id="dates-title" class="card__title">2026 election dates</h2>
+  <p>Claybanks Township elections in 2026:</p>
+  <ul>
+    {%- for e in site.data.site.elections_2026 %}
+    <li><strong>{{ e.label }}:</strong> <time datetime="{{ e.date | date: '%Y-%m-%d' }}">{{ e.date | date: '%A, %B %-d, %Y' }}</time></li>
+    {%- endfor %}
+  </ul>
+</section>
+
+<div class="two-col section">
+  <section class="card" aria-labelledby="register-title" id="register">
+    <h2 id="register-title" class="card__title">Register or check your registration</h2>
+    <p>
+      Michigan residents can register to vote, confirm their registration, see a sample
+      ballot, and find their polling place through the state's voter information site.
+    </p>
+    <p>{% include external-link.html href="https://mvic.sos.state.mi.us/" text="Michigan Voter Information Center" %}</p>
+  </section>
+  <section class="card" aria-labelledby="absentee-title" id="absentee">
+    <h2 id="absentee-title" class="card__title">Absentee voting</h2>
+    <p>
+      Any registered Michigan voter can vote by absentee ballot. You can request a ballot
+      online through the Michigan Voter Information Center or by contacting the Township
+      Clerk.
+    </p>
+    <p><a href="{{ '/contact/' | relative_url }}">Contact the Clerk</a></p>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="accessible-voting-title" id="accessible-voting">
+  <h2 id="accessible-voting-title" class="card__title">Accessible voting</h2>
+  <p>
+    Every polling place in Michigan offers an accessible voting system. If you need help
+    voting, or need assistance reaching your polling place, contact the Clerk before
+    Election Day or call the Township Hall at
+    <a href="tel:{{ t.phone.tel }}">{{ t.phone.display }}</a>.
+  </p>
+</section>
