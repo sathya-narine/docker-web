@@ -215,7 +215,7 @@ main:focus { outline: none; }
 .banner__img {
   position: absolute; inset: 0;
   width: 100%; height: 100%; max-width: none;
-  object-fit: cover; object-position: center 72%;
+  object-fit: cover; object-position: center;
 }
 .banner__content { position: relative; padding-block: var(--space-3); }
 .banner__panel {
@@ -251,6 +251,14 @@ main:focus { outline: none; }
 .prose { max-width: 46rem; }
 .prose h2 { margin-top: var(--space-4); }
 .prose h2:first-child { margin-top: 0; }
+
+.stack { display: grid; gap: var(--space-3); align-content: start; }
+.stack > .card { margin-top: 0; }
+
+.card.card--photo { padding: 0; overflow: hidden; }
+/* Fills the card; trims mostly sky/treetops so the people stay in view */
+.card--photo__img { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center 70%; }
+.two-col--equal { align-items: stretch; }
 
 /* ---------- Cards ---------- */
 .card {
@@ -302,6 +310,8 @@ main:focus { outline: none; }
 .news-item__title { font-size: 1.25rem; margin-bottom: 0.25rem; }
 .news-item__date { color: var(--muted); font-size: 1rem; margin-bottom: 0.5rem; }
 .news-item p:last-child { margin-bottom: 0; }
+.card--news .news-list { margin-bottom: var(--space-2); }
+.card--news .news-item { background: var(--bg); padding: var(--space-1) var(--space-2); }
 
 /* ---------- Link list ---------- */
 .link-list { list-style: none; padding: 0; display: grid; gap: var(--space-2); }
@@ -325,7 +335,28 @@ main:focus { outline: none; }
 .timeline__item figcaption { padding: var(--space-2) var(--space-3) var(--space-3); }
 .timeline__step { display: block; font-size: 1rem; font-weight: 700; color: var(--clay); margin-bottom: 0.25rem; }
 
-/* ---------- Table ---------- */
+/* ---------- Slideshow ---------- */
+.slideshow__frame {
+  aspect-ratio: 4 / 3;                 /* fixed frame: buttons never move (set per slideshow) */
+  background: var(--sand);
+  overflow: hidden;
+}
+.slideshow__img { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; }
+.slideshow__toggle { gap: 0.5rem; margin-top: var(--space-2); min-height: 2.75rem; }
+.slideshow__controls {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--space-1); margin-top: var(--space-2);
+}
+.slideshow__btn { gap: 0.5rem; }
+.slideshow__count { margin: 0; font-weight: 700; color: var(--muted); }
+/* Park page: its own section, wider than the old hero photo */
+.park-photos .slideshow { max-width: 56rem; }
+.park-photos .slideshow__frame { border-radius: var(--radius); box-shadow: 0 0.5rem 1.5rem rgba(8, 58, 80, 0.18); }
+/* Inside a media card: photo runs edge to edge like .card__img */
+.slideshow--card { margin-bottom: var(--space-3); }
+.slideshow--card .slideshow__frame { margin-inline: calc(-1 * var(--space-3)); }
+
+/* ---------- Table ---------- *//* ---------- Table ---------- *//* ---------- Table ---------- */
 .data-table { width: 100%; border-collapse: collapse; margin-bottom: var(--space-2); }
 .data-table caption { text-align: left; font-weight: 700; padding-bottom: 0.5rem; }
 .data-table th, .data-table td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--hairline); }

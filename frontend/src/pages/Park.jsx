@@ -2,19 +2,30 @@ import Page from '../components/Page.jsx';
 import InfoCard from '../components/InfoCard.jsx';
 import ExternalLink from '../components/ExternalLink.jsx';
 import { park } from '../content/site.js';
-import { lakeshore } from '../content/images.js';
+import Slideshow from '../components/Slideshow.jsx';
+import { parkPhotos } from '../content/images.js';
 
 export default function Park() {
   return (
     <Page
       title="Claybanks Township Park"
-      image={lakeshore}
       lead={`${park.acres} acres and ${park.shoreline}: swimming, campfires, and camping in Oceana County.`}
     >
       <div className="action-row">
         <ExternalLink href={park.campingUrl} className="button">Camping information and rates</ExternalLink>
         <ExternalLink href={park.directionsUrl} className="button button--secondary">Directions to the park</ExternalLink>
       </div>
+
+      <section aria-labelledby="photos-heading" className="section park-photos">
+        <h2 id="photos-heading">Park photos</h2>
+        <Slideshow
+          slides={parkPhotos}
+          mode="manual"
+          aspect="9 / 5"
+          label="Township Park photos"
+          sizes="(min-width: 60rem) 56rem, 100vw"
+        />
+      </section>
 
       <div className="two-col section">
         <InfoCard title="Season and rules" id="season">

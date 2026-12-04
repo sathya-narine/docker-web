@@ -58,6 +58,62 @@ const tag = await page.evaluate(() => document.activeElement.tagName + ':' + doc
 console.log(`${tag.startsWith('H1') ? 'PASS' : 'FAIL'} route change focuses heading (${tag})`);
 if (!tag.startsWith('H1')) failures++;
 
+// Home page Township Hall slideshow: auto-advances, can be paused (WCAG 2.2.2),
+// and respects reduced motion
+const ssCtx = await browser.newContext();
+const ss = await ssCtx.newPage();
+await ss.clock.install();
+await ss.goto(BASE + '/', { waitUntil: 'networkidle' });
+const photo = ss.locator('.slideshow img');
+const toggle = ss.locator('.slideshow button');
+const alt0 = await photo.getAttribute('alt');
+await ss.clock.runFor(6500);
+const alt1 = await photo.getAttribute('alt');
+const okAuto = alt0 && alt1 && alt0 !== alt1;
+console.log(`${okAuto ? 'PASS' : 'FAIL'} slideshow auto-advances and every photo has alt text`);
+if (!okAuto) failures++;
+await toggle.focus();
+await ss.keyboard.press('Enter');
+const label = (await toggle.textContent()).trim();
+await ss.clock.runFor(20000);
+const okPause = label.includes('Play slideshow') && (await photo.getAttribute('alt')) === alt1;
+console.log(`${okPause ? 'PASS' : 'FAIL'} slideshow Pause button works by keyboard and stops it ("${label}")`);
+if (!okPause) failures++;
+await ssCtx.close();
+const rmCtx = await browser.newContext({ reducedMotion: 'reduce' });
+const rm = await rmCtx.newPage();
+await rm.clock.install();
+await rm.goto(BASE + '/', { waitUntil: 'networkidle' });
+const rmAlt = await rm.locator('.slideshow img').getAttribute('alt');
+await rm.clock.runFor(20000);
+const okRm = (await rm.locator('.slideshow img').getAttribute('alt')) === rmAlt
+  && (await rm.locator('.slideshow button').textContent()).includes('Play slideshow');
+console.log(`${okRm ? 'PASS' : 'FAIL'} slideshow does not auto-play with reduced motion`);
+if (!okRm) failures++;
+await rmCtx.close();
+
+// Township Park slideshow: Previous/Next by keyboard, wraps, announces photo + description
+const pk = await (await browser.newContext()).newPage();
+await pk.goto(BASE + '/park', { waitUntil: 'networkidle' });
+const pLive = pk.locator('.slideshow [aria-live="polite"]');
+const pNext = pk.getByRole('button', { name: 'Next photo' });
+const pPrev = pk.getByRole('button', { name: 'Previous photo' });
+const pSaid = async () => (await pLive.textContent()).replace(/\s+/g, ' ').trim();
+await pNext.focus();
+await pk.keyboard.press('Enter');
+const p1 = await pSaid();
+const okP1 = /^Photo 2 of \d+\. \S/.test(p1);
+console.log(`${okP1 ? 'PASS' : 'FAIL'} park slideshow Next announces photo + description ("${p1.slice(0, 40)}")`);
+if (!okP1) failures++;
+await pPrev.focus();
+await pk.keyboard.press('Enter');
+await pk.keyboard.press('Space');
+const p2 = await pSaid();
+const keep = await pPrev.evaluate((el) => el === document.activeElement);
+const okP2 = keep && /^Photo (\d+) of \1\./.test(p2);
+console.log(`${okP2 ? 'PASS' : 'FAIL'} park slideshow Previous wraps to last photo and keeps focus ("${p2.slice(0, 20)}")`);
+if (!okP2) failures++;
+
 await browser.close();
 console.log(failures ? `\n${failures} issue(s) found` : '\nAll accessibility checks passed');
 process.exit(failures ? 1 : 0);

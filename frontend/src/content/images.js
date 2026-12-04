@@ -78,3 +78,20 @@ export const hallTimeline = [
     caption: 'The finished Township Hall at 7577 W. Cleveland Rd., where Board meetings are now held.',
   },
 ];
+
+// Township Park slideshow (Park page). Originals are 900 x 500.
+const parkPhoto = (n, alt) => ({ name: `park-slide-${n}`, small: 800, large: 1600, width: 900, height: 500, alt });
+export const parkPhotos = [
+  parkPhoto(8, 'Lake Michigan and a long sandy beach seen from the wooded bluff, with stairs leading down through the dune grass.'),
+  parkPhoto(1, 'A wide mowed lawn with picnic tables and fire rings, and a covered pavilion flying the American flag beyond the trees.'),
+  parkPhoto(2, 'The red open-sided picnic pavilion with tables underneath, a swing set and play structure beside it, and a gravel road in front.'),
+  parkPhoto(3, 'A wooden boardwalk with railings winding through green forest.'),
+  parkPhoto(4, 'The American and Michigan flags on a flagpole beside the gravel campground loop, with campsites and picnic tables under shade trees.'),
+  parkPhoto(5, 'Green picnic tables and fire rings spread across a grassy, tree-shaded campground.'),
+  parkPhoto(6, 'Open campsites with picnic tables among tall leafy trees, and a small green building in the middle of the lawn.'),
+];
+
+export const cemeteries = {
+  name: 'cemeteries', small: 800, large: 1600, width: 480, height: 640,
+  alt: 'A group of about fifteen volunteers of all ages holding rakes on a gravel path among tall pine trees, with one person in a wheelchair at the front.',
+};
