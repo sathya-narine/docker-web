@@ -12,18 +12,16 @@ description: >-
   Official information for Claybanks Township, Oceana County, Michigan: board
   meetings, taxes, elections, the township park, and how to contact us.
 
-# News articles: one Markdown file per article in _news/ (edited with Sveltia CMS
-# at /admin/). Each article gets its own page at /news/<file-name>/.
-collections:
-  news:
-    output: true
-    permalink: /news/:name/
+# News comes from a Google Sheet, read in the visitor's browser by assets/js/site.js.
+# In the sheet: File > Share > Publish to web > choose the news tab > "Comma-separated
+# values (.csv)" > Publish, then paste the link here (keep the quotes).
+# Columns (first row): date, title, summary, body, and optionally publish (yes/no).
+# Leave empty to show "There is no news at this time."
+news_sheet_csv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRk3WQD09BvR0ZyTHZUZf4vEpfdCW8XqPjyV7QXUPnfgeBNe0HfDUqyXiaNIBHsgoIKAnT_edY6F-st/pub?gid=0&single=true&output=csv"
 
 defaults:
   - scope: { path: "" }
     values: { layout: default }
-  - scope: { path: "", type: news }
-    values: { layout: article }
 
 markdown: kramdown
 

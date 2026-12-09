@@ -11,7 +11,7 @@ one small JavaScript file. There is no server and no framework.
   <https://sathya-narine.github.io/docker-web/>.
 - **_data/**, **_includes/**, **_layouts/**, **assets/**, **images/**: shared content,
   header/footer, styles, script and photos used by every page.
-- **_news/**: news articles. **admin/**: Sveltia CMS for editing news in the browser.
+- **News** comes from a published Google Sheet (see below).
 - **tests/**: automated axe-core audit (Playwright) of every page at 1280px and 320px,
   plus keyboard, slideshow, form and no-JavaScript checks.
 - **scripts/process-images.sh**: turns original photos into web-ready WebP files.
@@ -30,8 +30,7 @@ templates without building them, so pages would load without their CSS.
 templates that Jekyll completes on GitHub (that's what fills in the CSS and script links,
 header and footer). Always check the published site.
 
-**Custom domain later:** in `_config.yml` set `url` to the domain and `baseurl: ""`,
-update `public_folder` in `admin/config.yml` to `/images/news`, then add the domain
+**Custom domain later:** in `_config.yml` set `url` to the domain and `baseurl: ""`, then add the domain
 under **Settings > Pages**.
 
 ## Check the site
@@ -57,23 +56,34 @@ sets its address with `permalink:` at the top.
 | Styles | `assets/css/site.css` |
 | Menu button, slideshows, meeting dates, form checks | `assets/js/site.js` |
 
-### News
+### News (Google Sheets)
 
-Each article is a Markdown file in `_news/`, shown at `/news/<file-name>/` and listed
-newest first on the home page and the News page:
+News is typed into a Google Sheet. Visitors' browsers read the published sheet and show the
+latest 3 articles on the home page, all of them on the News page, and each one at
+`/news/article/?id=<date>-<title>`.
 
-```markdown
----
-title: January Board Meeting
-date: 2027-01-12
-summary: One or two sentences shown in the news list.
----
-The article text, in Markdown.
-```
+**Set up the sheet (once):**
+1. Create a Google Sheet with these column names in the first row:
 
-Or edit news in the browser with **Sveltia CMS** at `/admin/` (settings in
-`admin/config.yml`). Signing in needs a GitHub account with access to this repository;
-see the Sveltia CMS documentation for the sign-in options.
+   | date | title | summary | body | publish |
+   |---|---|---|---|---|
+   | 2027-01-12 | January Board Meeting | One or two sentences for the news list. | The full article. Each line becomes a paragraph. | yes |
+
+   - `date`: `2027-01-12` or `1/12/2027`. Newest articles are listed first.
+   - `body`: plain text; press Ctrl+Enter (Cmd+Enter on a Mac) inside a cell for a new
+     paragraph. Web addresses become links automatically.
+   - `publish` (optional): only rows marked `yes` appear, so you can prepare drafts.
+2. **File > Share > Publish to web**: choose the news tab and **Comma-separated values (.csv)**,
+   then **Publish**. Copy the link.
+3. Paste the link into `news_sheet_csv` in `_config.yml`, then commit and push.
+
+**Good to know:**
+- The published sheet is public: anyone with the link can read every row, including drafts.
+- Changes appear on the site within about 5 minutes (Google refreshes published sheets).
+- Changing an article's title or date changes its web address, so old links to it stop working.
+- Only give edit access to the sheet to people you trust to post on the township website, and
+  have them use two-step verification on their Google accounts.
+- Without JavaScript, news shows a message with the Township Hall phone number instead.
 
 ### Photos
 

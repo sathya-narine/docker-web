@@ -85,6 +85,8 @@ h1[tabindex='-1']:focus { outline: none; }
 /* ---------- Utilities ---------- */
 /* Elements shown by site.js only once they work (e.g. slideshow buttons) */
 [hidden] { display: none !important; }
+/* Only meaningful when JavaScript runs (e.g. "Loading news…") */
+html:not(.js) .js-only { display: none; }
 .visually-hidden {
   position: absolute !important;
   width: 1px; height: 1px;

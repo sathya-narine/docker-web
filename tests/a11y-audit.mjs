@@ -6,7 +6,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 
 const BASE = process.env.BASE_URL || 'https://sathya-narine.github.io/docker-web';
 const pages = ['/', '/government/', '/elections/', '/taxes/', '/park/', '/cemeteries/',
-  '/news/', '/township-hall/', '/contact/', '/accessibility/', '/does-not-exist/'];
+  '/news/', '/news/article/', '/township-hall/', '/contact/', '/accessibility/', '/does-not-exist/'];
 const viewports = [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile-320', width: 320, height: 640 }];
 
 const browser = await chromium.launch();
@@ -93,6 +93,20 @@ const fallback = await nojs.locator('[data-upcoming-meetings]').textContent();
 const okNoJs = navShown && fallback.includes('Second Monday');
 console.log(`${okNoJs ? 'PASS' : 'FAIL'} works without JavaScript (menu links visible, meeting schedule shown)`);
 if (!okNoJs) failures++;
+
+// News (from the Google Sheet) finishes loading and shows a list or a clear message
+const nw = await (await browser.newContext()).newPage();
+await nw.goto(BASE + '/news/', { waitUntil: 'networkidle' });
+await nw.waitForSelector('main [data-news-list][aria-busy="false"]', { timeout: 15000 }).catch(() => {});
+const newsState = await nw.evaluate(() => {
+  const box = document.querySelector('main [data-news-list]');
+  if (!box || box.getAttribute('aria-busy') !== 'false') return 'still loading';
+  if (box.querySelector('.news-list')) return box.querySelectorAll('.news-item').length + ' article(s)';
+  return box.textContent.trim();
+});
+const okNews = newsState !== 'still loading' && !newsState.startsWith('News could not be loaded');
+console.log(`${okNews ? 'PASS' : 'FAIL'} news loads from the sheet ("${newsState.slice(0, 50)}")`);
+if (!okNews) failures++;
 
 // Home page Township Hall slideshow: auto-advances, can be paused (WCAG 2.2.2),
 // and respects reduced motion

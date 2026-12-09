@@ -5,6 +5,7 @@
  *   2. next Board meeting dates
  *   3. photo slideshows
  *   4. form checking with an accessible error summary
+ *   5. news, read from a published Google Sheet
  * Accessibility notes are next to each part (WCAG 2.1 AA).
  */
 (function () {
@@ -302,11 +303,185 @@
     syncRequired();
   }
 
+  /* ---------- 5. News from a Google Sheet ---------- */
+  // The sheet is published as CSV (see news_sheet_csv in _config.yml).
+  // Columns: date, title, summary, body, and optionally publish (yes/no).
+  // Sheet text is always inserted as plain text, never as HTML, so nothing
+  // typed into the sheet can run code on this site.
+  var newsCache = {};
+
+  function parseCSV(text) {
+    var rows = [], row = [], field = '', quoted = false;
+    for (var i = 0; i < text.length; i += 1) {
+      var c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { field += '"'; i += 1; }
+        else if (c === '"') quoted = false;
+        else field += c;
+      } else if (c === '"') quoted = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i += 1;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else field += c;
+    }
+    if (field || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+  // Accepts 2027-01-12 or 1/12/2027 (Sheets' US format).
+  function parseDate(s) {
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12);
+    m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+    if (m) return new Date(+m[3], +m[1] - 1, +m[2], 12);
+    var d = new Date(s);
+    return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+  }
+  function isoDate(d) {
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function slugify(s) {
+    return s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  }
+  function loadNews(src) {
+    if (!newsCache[src]) {
+      newsCache[src] = fetch(src, { cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        })
+        .then(function (text) {
+          var rows = parseCSV(text);
+          var head = (rows.shift() || []).map(function (h) { return h.trim().toLowerCase(); });
+          var col = function (row, name) { var i = head.indexOf(name); return i < 0 ? '' : (row[i] || '').trim(); };
+          var hasPublish = head.indexOf('publish') >= 0;
+          return rows.map(function (row) {
+            var date = parseDate(col(row, 'date'));
+            var title = col(row, 'title');
+            var publish = /^(y|yes|true|x|✓|✔)$/i.test(col(row, 'publish'));
+            if (!date || !title || (hasPublish && !publish)) return null;
+            return {
+              id: isoDate(date) + '-' + slugify(title),
+              date: date, title: title,
+              summary: col(row, 'summary'), body: col(row, 'body'),
+            };
+          }).filter(Boolean).sort(function (a, b) { return b.date - a.date; });
+        });
+    }
+    return newsCache[src];
+  }
+
+  function textEl(tag, text, className) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  }
+  function timeEl(d) {
+    var t = textEl('time', formatLongDate(d));
+    t.setAttribute('datetime', isoDate(d));
+    return t;
+  }
+  // Same markup as other links that leave the site: says so to everyone.
+  function externalLink(href) {
+    var a = textEl('a', href);
+    a.href = href;
+    a.rel = 'noopener';
+    a.appendChild(textEl('span', ' (external website)', 'visually-hidden'));
+    a.insertAdjacentHTML('beforeend', '<svg class="icon-external" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z" fill="currentColor"></path></svg>');
+    return a;
+  }
+  // One paragraph per line of the body; web addresses become links.
+  function paragraph(line) {
+    var p = document.createElement('p');
+    var re = /https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g;
+    var last = 0, m;
+    while ((m = re.exec(line))) {
+      p.appendChild(document.createTextNode(line.slice(last, m.index)));
+      p.appendChild(externalLink(m[0]));
+      last = m.index + m[0].length;
+    }
+    p.appendChild(document.createTextNode(line.slice(last)));
+    return p;
+  }
+  function newsUnavailable(text) {
+    return textEl('p', text, 'notice notice--warning');
+  }
+
+  function initNewsList(box) {
+    var src = box.getAttribute('data-news-src');
+    var limit = Number(box.getAttribute('data-limit')) || Infinity;
+    var level = box.getAttribute('data-heading-level') || '2';
+    var done = function (child) {
+      box.replaceChildren(child);
+      box.setAttribute('aria-busy', 'false');
+    };
+    if (!src) { done(textEl('p', 'There is no news at this time.')); return; }
+    loadNews(src).then(function (items) {
+      items = items.slice(0, limit);
+      if (!items.length) { done(textEl('p', 'There is no news at this time.')); return; }
+      var ul = textEl('ul', '', 'news-list');
+      items.forEach(function (n) {
+        var li = textEl('li', '', 'news-item');
+        var article = document.createElement('article');
+        var h = textEl('h' + level, '', 'news-item__title');
+        var a = textEl('a', n.title);
+        a.href = box.getAttribute('data-article-url') + '?id=' + encodeURIComponent(n.id);
+        h.appendChild(a);
+        var date = textEl('p', '', 'news-item__date');
+        date.appendChild(timeEl(n.date));
+        article.appendChild(h);
+        article.appendChild(date);
+        if (n.summary) article.appendChild(textEl('p', n.summary));
+        li.appendChild(article);
+        ul.appendChild(li);
+      });
+      done(ul);
+    }).catch(function () {
+      done(newsUnavailable('News could not be loaded right now. Please try again later or call the Township Hall.'));
+    });
+  }
+
+  function initNewsArticle(box) {
+    var src = box.getAttribute('data-news-src');
+    var id = new URLSearchParams(window.location.search).get('id') || '';
+    var status = box.querySelector('[data-news-status]');
+    var h1 = document.querySelector('h1');
+    var show = function (title, content) {
+      h1.textContent = title;
+      document.title = title + ' | Claybanks Township';
+      status.replaceWith(content);
+      box.setAttribute('aria-busy', 'false');
+    };
+    var notFound = function () {
+      show('Article not found', textEl('p', "We couldn't find that article. It may have been removed."));
+    };
+    if (!src || !id) { notFound(); return; }
+    loadNews(src).then(function (items) {
+      var n = items.filter(function (x) { return x.id === id; })[0];
+      if (!n) { notFound(); return; }
+      var article = document.createElement('article');
+      var posted = textEl('p', 'Posted ', 'news-item__date');
+      posted.appendChild(timeEl(n.date));
+      article.appendChild(posted);
+      (n.body || n.summary).split(/\r?\n/).forEach(function (line) {
+        if (line.trim()) article.appendChild(paragraph(line.trim()));
+      });
+      show(n.title, article);
+    }).catch(function () {
+      show('News unavailable', textEl('p', 'The article could not be loaded. Please try again later.'));
+    });
+  }
+
   function init() {
     initMenu();
     initMeetingDates();
     document.querySelectorAll('[data-slideshow]').forEach(initSlideshow);
     document.querySelectorAll('form[data-accessible-form]').forEach(initForm);
+    document.querySelectorAll('[data-news-list]').forEach(initNewsList);
+    document.querySelectorAll('[data-news-article]').forEach(initNewsArticle);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
