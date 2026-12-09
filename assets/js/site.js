@@ -406,6 +406,10 @@
     p.appendChild(document.createTextNode(line.slice(last)));
     return p;
   }
+  function bodyParagraphs(text) {
+    return text.split(/\r?\n/).filter(function (line) { return line.trim(); })
+      .map(function (line) { return paragraph(line.trim()); });
+  }
   function newsUnavailable(text) {
     return textEl('p', text, 'notice notice--warning');
   }
@@ -414,6 +418,7 @@
     var src = box.getAttribute('data-news-src');
     var limit = Number(box.getAttribute('data-limit')) || Infinity;
     var level = box.getAttribute('data-heading-level') || '2';
+    var showBody = box.hasAttribute('data-show-body');
     var done = function (child) {
       box.replaceChildren(child);
       box.setAttribute('aria-busy', 'false');
@@ -434,7 +439,8 @@
         date.appendChild(timeEl(n.date));
         article.appendChild(h);
         article.appendChild(date);
-        if (n.summary) article.appendChild(textEl('p', n.summary));
+        if (showBody && n.body) bodyParagraphs(n.body).forEach(function (p) { article.appendChild(p); });
+        else if (n.summary) article.appendChild(textEl('p', n.summary));
         li.appendChild(article);
         ul.appendChild(li);
       });
@@ -466,9 +472,7 @@
       var posted = textEl('p', 'Posted ', 'news-item__date');
       posted.appendChild(timeEl(n.date));
       article.appendChild(posted);
-      (n.body || n.summary).split(/\r?\n/).forEach(function (line) {
-        if (line.trim()) article.appendChild(paragraph(line.trim()));
-      });
+      bodyParagraphs(n.body || n.summary).forEach(function (p) { article.appendChild(p); });
       show(n.title, article);
     }).catch(function () {
       show('News unavailable', textEl('p', 'The article could not be loaded. Please try again later.'));
