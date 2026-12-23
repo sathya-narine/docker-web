@@ -305,6 +305,8 @@
 
   /* ---------- 5. News from a Google Sheet ---------- */
   // The sheet is published as CSV (see news_sheet_csv in _config.yml).
+  // That link is the current month's tab. Past months are other tabs in the same
+  // file, named like "Nov 2026" or "November 2026".
   // Columns: date, title, summary, body, and optionally publish (yes/no).
   // Sheet text is always inserted as plain text, never as HTML, so nothing
   // typed into the sheet can run code on this site.
@@ -373,6 +375,52 @@
     return newsCache[src];
   }
 
+  // Finds past-month tabs, newest first: [{ key: '2026-11', label: 'November 2026', src }].
+  // Reads tab names and ids from the sheet's published web page. Google doesn't
+  // document that page's format, so if it changes, only past months are affected.
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+    'September', 'October', 'November', 'December'];
+  var monthTabsCache = {};
+  function parseMonthName(name) {
+    var m = /^\s*([a-z]{3,})\.?[\s,-]*(\d{4})\s*$/i.exec(name);
+    if (!m) return null;
+    var word = m[1].toLowerCase();
+    if (word === 'sept') word = 'sep';
+    for (var i = 0; i < 12; i += 1) {
+      var full = MONTHS[i].toLowerCase();
+      if (word === full || word === full.slice(0, 3)) {
+        return { key: m[2] + '-' + String(i + 1).padStart(2, '0'), label: MONTHS[i] + ' ' + m[2] };
+      }
+    }
+    return null;
+  }
+  function loadMonthTabs(src) {
+    if (!monthTabsCache[src]) {
+      var base = src.split('?')[0];
+      monthTabsCache[src] = fetch(base.replace(/\/pub$/, '/pubhtml'), { cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        })
+        .then(function (html) {
+          var re = /items\.push\(\{name:\s*"((?:[^"\\]|\\.)*)"[^}]*?gid:\s*"(\d+)"/g;
+          var tabs = [], seen = {}, found = 0, m;
+          while ((m = re.exec(html))) {
+            found += 1;
+            var month = parseMonthName(m[1]);
+            if (month && !seen[month.key]) {
+              seen[month.key] = true;
+              month.src = base + '?gid=' + m[2] + '&single=true&output=csv';
+              tabs.push(month);
+            }
+          }
+          if (!found) throw new Error('No tabs found in the published sheet');
+          return tabs.sort(function (a, b) { return a.key < b.key ? 1 : -1; });
+        });
+    }
+    return monthTabsCache[src];
+  }
+
   function textEl(tag, text, className) {
     var el = document.createElement(tag);
     if (className) el.className = className;
@@ -412,6 +460,76 @@
   }
   function newsUnavailable(text) {
     return textEl('p', text, 'notice notice--warning');
+  }
+
+  // The All news page: a link to the current month, then one per past month.
+  function initNewsMonths(box) {
+    var src = box.getAttribute('data-news-src');
+    var show = function (tabs, problem) {
+      var ul = textEl('ul', '', 'link-list');
+      [{ key: 'current', label: 'Current month news' }].concat(tabs).forEach(function (t) {
+        var li = document.createElement('li');
+        var a = textEl('a', t.label);
+        a.href = box.getAttribute('data-month-url') + '?month=' + t.key;
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+      box.replaceChildren(ul);
+      if (problem) box.appendChild(newsUnavailable(problem));
+      box.setAttribute('aria-busy', 'false');
+    };
+    if (!src) { show([]); return; }
+    loadMonthTabs(src).then(function (tabs) { show(tabs); }, function () {
+      show([], 'Past months could not be loaded right now. Please try again later or call the Township Hall.');
+    });
+  }
+
+  // One month's news, chosen by ?month=current or ?month=2026-11.
+  function initNewsMonth(box) {
+    var src = box.getAttribute('data-news-src');
+    var key = new URLSearchParams(window.location.search).get('month') || 'current';
+    var setTitle = function (title) {
+      document.querySelector('h1').textContent = title;
+      document.title = title + ' | Claybanks Township';
+    };
+    var fail = function (title, message) {
+      setTitle(title);
+      box.replaceChildren(newsUnavailable(message));
+      box.setAttribute('aria-busy', 'false');
+    };
+    if (key === 'current' || !src) {
+      setTitle('Current month news');
+      initNewsList(box);
+      return;
+    }
+    loadMonthTabs(src).then(function (tabs) {
+      var tab = tabs.filter(function (t) { return t.key === key; })[0];
+      if (!tab) { fail('Month not found', "We couldn't find news for that month."); return; }
+      setTitle(tab.label + ' news');
+      box.setAttribute('data-news-src', tab.src);
+      initNewsList(box);
+    }, function () {
+      fail('News unavailable', 'News could not be loaded right now. Please try again later or call the Township Hall.');
+    });
+  }
+
+  // Looks in the current month first, then in the past month the article's date
+  // belongs to, then in the rest, so links keep working after a month is archived.
+  function findArticle(src, id) {
+    var pick = function (items) { return items.filter(function (x) { return x.id === id; })[0]; };
+    return loadNews(src).then(pick).then(function (hit) {
+      if (hit) return hit;
+      return loadMonthTabs(src).then(function (tabs) {
+        var own = function (t) { return t.key === id.slice(0, 7); };
+        var queue = tabs.filter(own).concat(tabs.filter(function (t) { return !own(t); }));
+        var next = function () {
+          var tab = queue.shift();
+          if (!tab) return undefined;
+          return loadNews(tab.src).then(pick).then(function (found) { return found || next(); });
+        };
+        return next();
+      });
+    });
   }
 
   function initNewsList(box) {
@@ -465,8 +583,7 @@
       show('Article not found', textEl('p', "We couldn't find that article. It may have been removed."));
     };
     if (!src || !id) { notFound(); return; }
-    loadNews(src).then(function (items) {
-      var n = items.filter(function (x) { return x.id === id; })[0];
+    findArticle(src, id).then(function (n) {
       if (!n) { notFound(); return; }
       var article = document.createElement('article');
       var posted = textEl('p', 'Posted ', 'news-item__date');
@@ -485,6 +602,8 @@
     document.querySelectorAll('[data-slideshow]').forEach(initSlideshow);
     document.querySelectorAll('form[data-accessible-form]').forEach(initForm);
     document.querySelectorAll('[data-news-list]').forEach(initNewsList);
+    document.querySelectorAll('[data-news-months]').forEach(initNewsMonths);
+    document.querySelectorAll('[data-news-month]').forEach(initNewsMonth);
     document.querySelectorAll('[data-news-article]').forEach(initNewsArticle);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

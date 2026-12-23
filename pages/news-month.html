@@ -1,0 +1,15 @@
+---
+title: News by month
+permalink: /news/month/
+---
+{%- comment -%}
+  One month's news, chosen by ?month= in the address (current, or e.g. 2026-11).
+  site.js fills in the heading, page title and articles from the Google Sheet.
+{%- endcomment -%}
+<div aria-live="polite" aria-busy="true" data-news-month data-news-src="{{ site.news_sheet_csv }}" data-article-url="{{ '/news/article/' | relative_url }}" data-heading-level="2" data-show-body>
+  <p class="js-only">Loading news…</p>
+  <noscript>
+    <p>News needs JavaScript to load. For township announcements, call the Township Hall at <a href="tel:{{ site.data.site.township.phone.tel }}">{{ site.data.site.township.phone.display }}</a>.</p>
+  </noscript>
+</div>
+<p class="news-back"><a href="{{ '/news/' | relative_url }}">Back to all news</a></p>

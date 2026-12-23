@@ -6,7 +6,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 
 const BASE = process.env.BASE_URL || 'https://sathya-narine.github.io/docker-web';
 const pages = ['/', '/government/', '/elections/', '/taxes/', '/park/', '/cemeteries/',
-  '/news/', '/news/article/', '/township-hall/', '/contact/', '/accessibility/', '/does-not-exist/'];
+  '/news/', '/news/month/', '/news/article/', '/township-hall/', '/contact/', '/accessibility/', '/does-not-exist/'];
 const viewports = [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile-320', width: 320, height: 640 }];
 
 const browser = await chromium.launch();
@@ -96,10 +96,10 @@ if (!okNoJs) failures++;
 
 // News (from the Google Sheet) finishes loading and shows a list or a clear message
 const nw = await (await browser.newContext()).newPage();
-await nw.goto(BASE + '/news/', { waitUntil: 'networkidle' });
-await nw.waitForSelector('main [data-news-list][aria-busy="false"]', { timeout: 15000 }).catch(() => {});
+await nw.goto(BASE + '/news/month/', { waitUntil: 'networkidle' });
+await nw.waitForSelector('main [data-news-month][aria-busy="false"]', { timeout: 15000 }).catch(() => {});
 const newsState = await nw.evaluate(() => {
-  const box = document.querySelector('main [data-news-list]');
+  const box = document.querySelector('main [data-news-month]');
   if (!box || box.getAttribute('aria-busy') !== 'false') return 'still loading';
   if (box.querySelector('.news-list')) return box.querySelectorAll('.news-item').length + ' article(s)';
   return box.textContent.trim();
@@ -107,6 +107,14 @@ const newsState = await nw.evaluate(() => {
 const okNews = newsState !== 'still loading' && !newsState.startsWith('News could not be loaded');
 console.log(`${okNews ? 'PASS' : 'FAIL'} news loads from the sheet ("${newsState.slice(0, 50)}")`);
 if (!okNews) failures++;
+
+// All news lists the current month, then past months found from the sheet's tab names
+await nw.goto(BASE + '/news/', { waitUntil: 'networkidle' });
+await nw.waitForSelector('[data-news-months][aria-busy="false"]', { timeout: 15000 }).catch(() => {});
+const months = await nw.locator('[data-news-months] a').allTextContents();
+const okMonths = months[0] === 'Current month news' && !(await nw.locator('[data-news-months] .notice').count());
+console.log(`${okMonths ? 'PASS' : 'FAIL'} news months load ("${months.join(', ')}")`);
+if (!okMonths) failures++;
 
 // Home page Township Hall slideshow: auto-advances, can be paused (WCAG 2.2.2),
 // and respects reduced motion

@@ -58,9 +58,14 @@ sets its address with `permalink:` at the top.
 
 ### News (Google Sheets)
 
-News is typed into a Google Sheet. Visitors' browsers read the published sheet and show the
-latest 3 articles on the home page, all of them on the News page, and each one at
-`/news/article/?id=<date>-<title>`.
+News is typed into a Google Sheet with one tab per month. Visitors' browsers read the published
+sheet:
+
+- **Home page**: the latest 3 articles from the current month's tab.
+- **News page** (`/news/`): a link to the current month, then one for each past month.
+- **Month pages** (`/news/month/?month=current` or `?month=2026-11`): that month's articles.
+- **Article pages** (`/news/article/?id=<date>-<title>`): links keep working after a month is
+  archived.
 
 **Set up the sheet (once):**
 1. Create a Google Sheet with these column names in the first row:
@@ -73,12 +78,28 @@ latest 3 articles on the home page, all of them on the News page, and each one a
    - `body`: plain text; press Ctrl+Enter (Cmd+Enter on a Mac) inside a cell for a new
      paragraph. Web addresses become links automatically.
    - `publish` (optional): only rows marked `yes` appear, so you can prepare drafts.
-2. **File > Share > Publish to web**: choose the news tab and **Comma-separated values (.csv)**,
-   then **Publish**. Copy the link.
-3. Paste the link into `news_sheet_csv` in `_config.yml`, then commit and push.
+2. Name the tab `Current Month`.
+3. **File > Share > Publish to web**: choose the `Current Month` tab and **Comma-separated values
+   (.csv)**, copy the link, and paste it into `news_sheet_csv` in `_config.yml`.
+4. In the same window, open **Published content & settings** and set it to **Entire document**, so
+   new month tabs are published too. Commit and push.
+
+**When a month ends:**
+1. Right-click the `Current Month` tab > **Duplicate**.
+2. Rename the **copy** to the month that ended, e.g. `Dec 2026` (or `December 2026`).
+3. In `Current Month`, delete the old news rows but keep the first row (the column names).
+
+Never delete `Current Month` or rename the original as the archive: the website is tied to that
+exact tab, so a new tab with the same name won't work.
 
 **Good to know:**
-- The published sheet is public: anyone with the link can read every row, including drafts.
+- The published sheet is public: anyone with the link can read every tab and row, including
+  drafts and tabs the site doesn't show. Keep drafts in a separate file.
+- Tabs not named like a month and year don't appear on the site.
+- The home page shows only the current month, so it says there is no news until the first article
+  of a new month is added.
+- The list of past months is read from Google's published web page, whose format isn't documented.
+  If Google changes it, past months stop loading, but the current month keeps working.
 - Changes appear on the site within about 5 minutes (Google refreshes published sheets).
 - Changing an article's title or date changes its web address, so old links to it stop working.
 - Only give edit access to the sheet to people you trust to post on the township website, and

@@ -3,4 +3,14 @@ title: News
 permalink: /news/
 lead: Announcements from the Claybanks Township Board.
 ---
-{% include news-list.html heading_level=2 show_body=true %}
+{%- comment -%}
+  Links to the current month and each past month. site.js finds past months from
+  the Google Sheet's tab names (e.g. "Nov 2026").
+{%- endcomment -%}
+<h2>News by month</h2>
+<div aria-live="polite" aria-busy="true" data-news-months data-news-src="{{ site.news_sheet_csv }}" data-month-url="{{ '/news/month/' | relative_url }}">
+  <p class="js-only">Loading news…</p>
+  <noscript>
+    <p>News needs JavaScript to load. For township announcements, call the Township Hall at <a href="tel:{{ site.data.site.township.phone.tel }}">{{ site.data.site.township.phone.display }}</a>.</p>
+  </noscript>
+</div>

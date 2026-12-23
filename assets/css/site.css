@@ -317,6 +317,7 @@ main:focus { outline: none; }
 .news-item__title { font-size: 1.25rem; margin-bottom: 0.25rem; }
 .news-item__date { color: var(--muted); font-size: 1rem; margin-bottom: 0.5rem; }
 .news-item p:last-child { margin-bottom: 0; }
+.news-back { margin-top: var(--space-3); }
 .card--news .news-list { margin-bottom: var(--space-2); }
 .card--news .news-item { background: var(--bg); padding: var(--space-1) var(--space-2); }
 

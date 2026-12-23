@@ -13,8 +13,9 @@ description: >-
   meetings, taxes, elections, the township park, and how to contact us.
 
 # News comes from a Google Sheet, read in the visitor's browser by assets/js/site.js.
-# In the sheet: File > Share > Publish to web > choose the news tab > "Comma-separated
-# values (.csv)" > Publish, then paste the link here (keep the quotes).
+# This link is the "Current Month" tab, which also feeds the home page. Past months are
+# other tabs in the same file, named like "Nov 2026"; the site finds them by itself, as
+# long as File > Share > Publish to web is set to "Entire document". See README.md.
 # Columns (first row): date, title, summary, body, and optionally publish (yes/no).
 # Leave empty to show "There is no news at this time."
 news_sheet_csv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRk3WQD09BvR0ZyTHZUZf4vEpfdCW8XqPjyV7QXUPnfgeBNe0HfDUqyXiaNIBHsgoIKAnT_edY6F-st/pub?gid=0&single=true&output=csv"
