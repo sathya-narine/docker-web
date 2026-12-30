@@ -44,9 +44,10 @@ park:
   directions_url: https://www.claybankstownship.org/claybanks-township-park/directions-to-claybanks-township-park/
 
 government_documents:
+  # "url" links to a page on this site; "href" to another website.
   - title: Meeting minutes
-    description: Approved minutes from Township Board meetings.
-    href: https://www.claybankstownship.org/meeting-minutes/
+    description: Minutes from Township Board meetings, by year and month.
+    url: /government/minutes/
   - title: Proposed amendments
     description: Ordinance amendments currently under consideration.
     href: https://www.claybankstownship.org/proposed-amendments/
@@ -87,7 +88,7 @@ nav:
 home_tasks:
   - { url: /taxes/, title: Pay property taxes, text: "Pay online, by mail, or look up your tax records." }
   - { url: /park/, title: Camp at the Township Park, text: "Lake Michigan beach, campsites, and season dates." }
-  - { url: /government/, title: Find meeting minutes, text: "Board minutes, budget, zoning ordinance, and forms." }
+  - { url: /government/minutes/, title: Find meeting minutes, text: "Board minutes, budget, zoning ordinance, and forms." }
   - { url: /elections/, title: Vote in an election, text: "Election dates, registration, and absentee ballots." }
   - { url: "/government/#burn-permits", title: Get a burn permit, text: Apply online with the State of Michigan. }
   - { url: /contact/, title: Contact the township, text: Send a message to the right official. }

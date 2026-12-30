@@ -11,26 +11,32 @@ lead: The Township Board, public meetings, budget, ordinances, and permits.
       {{ t.board_meetings }}. All meetings are open to the public.
       <a href="{{ '/township-hall/' | relative_url }}">About the new Township Hall</a>
     </p>
-    <table class="data-table">
-      <caption>Upcoming Board meeting dates</caption>
+    {%- comment %}
+      site.js lists the meetings in the "Upcoming meetings" tab of the minutes sheet. If the
+      sheet can't be loaded, it lists the next four second Mondays; without JavaScript the
+      regular schedule shows.
+    {% endcomment %}
+    <table class="data-table" data-meetings-src="{{ site.minutes_sheet }}" data-default-location="{{ t.hall.name }}, {{ t.hall.street }}, {{ t.hall.city }}">
+      <caption>Upcoming Board meetings</caption>
       <thead>
         <tr>
           <th scope="col">Date</th>
           <th scope="col">Time</th>
+          <th scope="col">Meeting</th>
         </tr>
       </thead>
-      {%- comment %} site.js lists the next four dates; without JavaScript the regular schedule shows {% endcomment %}
       <tbody data-upcoming-meetings="4">
         <tr>
           <td>Second Monday of each month</td>
           <td>7:00 p.m.</td>
+          <td>Regular meeting</td>
         </tr>
       </tbody>
     </table>
     <p class="small">
-      Dates are calculated from the regular schedule. Check
-      <a href="{{ '/news/' | relative_url }}">township news</a> for cancellations or special meetings.
+      Check <a href="{{ '/news/' | relative_url }}">township news</a> for cancellations or special meetings.
     </p>
+    <p><a href="{{ '/government/minutes/' | relative_url }}">Meeting minutes</a></p>
   </section>
 
   <section class="card" aria-labelledby="office-hours-title" id="office-hours">
@@ -49,11 +55,15 @@ lead: The Township Board, public meetings, budget, ordinances, and permits.
 
 <section aria-labelledby="docs-heading" class="section">
   <h2 id="docs-heading">Documents and records</h2>
-  <p>These documents are currently hosted on the previous township website.</p>
+  <p>Meeting minutes are on this website. The other documents are currently hosted on the previous township website.</p>
   <ul class="link-list">
     {%- for d in site.data.site.government_documents %}
     <li>
+      {%- if d.url %}
+      <a href="{{ d.url | relative_url }}" class="link-list__title">{{ d.title }}</a>
+      {%- else %}
       {% include external-link.html href=d.href text=d.title class="link-list__title" %}
+      {%- endif %}
       <p>{{ d.description }}</p>
     </li>
     {%- endfor %}

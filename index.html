@@ -32,15 +32,21 @@ banner: lakeshore
   <div class="stack">
     <section aria-labelledby="meeting-heading" class="card card--accent">
       <h2 id="meeting-heading" class="card__title">Next Board meeting</h2>
-      {%- comment %} site.js fills in the date; without JavaScript the regular schedule shows {% endcomment %}
-      <p class="big-date">
-        <time data-next-meeting>Second Monday of each month</time><br>
-        7:00 p.m.
-      </p>
-      <p>
-        {{ t.hall.name }}, {{ t.hall.street }}, {{ t.hall.city }}. Meetings are
-        open to the public and held on the second Monday of each month.
-      </p>
+      {%- comment %}
+        site.js replaces this with the next meeting from the "Upcoming meetings" tab of the
+        minutes sheet. Without JavaScript the regular schedule shows; if the sheet can't be
+        loaded, the next second Monday is filled in.
+      {% endcomment %}
+      <div data-next-meeting-box data-meetings-src="{{ site.minutes_sheet }}" data-default-location="{{ t.hall.name }}, {{ t.hall.street }}, {{ t.hall.city }}" aria-live="polite" aria-busy="true">
+        <p class="big-date">
+          <time data-next-meeting>Second Monday of each month</time><br>
+          7:00 p.m.
+        </p>
+        <p>
+          {{ t.hall.name }}, {{ t.hall.street }}, {{ t.hall.city }}. Meetings are
+          open to the public and held on the second Monday of each month.
+        </p>
+      </div>
       <p><a href="{{ '/government/' | relative_url }}">Board meetings and minutes</a></p>
     </section>
 

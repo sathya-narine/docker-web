@@ -20,6 +20,13 @@ description: >-
 # Leave empty to show "There is no news at this time."
 news_sheet_csv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRk3WQD09BvR0ZyTHZUZf4vEpfdCW8XqPjyV7QXUPnfgeBNe0HfDUqyXiaNIBHsgoIKAnT_edY6F-st/pub?gid=0&single=true&output=csv"
 
+# Meeting minutes and upcoming Board meetings come from a second Google Sheet.
+# Paste its File > Share > Publish to web link ("Entire document", "Web page"; it ends in
+# /pubhtml). Tabs named like "2026" hold that year's minutes; a tab named
+# "Upcoming meetings" feeds the home page and the Government page. See README.md.
+# Leave empty to fall back to the regular second-Monday schedule.
+minutes_sheet: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQOm4oZ9tsYXSvLc9IozohT33mssThYRV8FpE7wmnSS4JUwdrLpGS_jFCmx-w28age_L73KHSZraGiy/pubhtml"
+
 defaults:
   - scope: { path: "" }
     values: { layout: default }

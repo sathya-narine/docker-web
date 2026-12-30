@@ -1,0 +1,16 @@
+---
+title: Meeting minutes
+permalink: /government/minutes/
+lead: Minutes from Township Board meetings, by year and month. Draft minutes are replaced once the Board approves them.
+---
+{%- comment -%}
+  site.js builds one collapsible section per year tab of the minutes sheet (minutes_sheet in
+  _config.yml), with the meetings grouped by month. Link to a year with #2025.
+{%- endcomment -%}
+<div aria-live="polite" aria-busy="true" data-minutes data-meetings-src="{{ site.minutes_sheet }}">
+  <p class="js-only">Loading meeting minutes…</p>
+  <noscript>
+    <p>Meeting minutes need JavaScript to load. For a copy of any minutes, call the Township Hall at <a href="tel:{{ site.data.site.township.phone.tel }}">{{ site.data.site.township.phone.display }}</a>.</p>
+  </noscript>
+</div>
+<p class="news-back"><a href="{{ '/government/' | relative_url }}">Back to Government</a></p>

@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 
 const BASE = process.env.BASE_URL || 'https://sathya-narine.github.io/docker-web';
-const pages = ['/', '/government/', '/elections/', '/taxes/', '/park/', '/cemeteries/',
+const pages = ['/', '/government/', '/government/minutes/', '/elections/', '/taxes/', '/park/', '/cemeteries/',
   '/news/', '/news/month/', '/news/article/', '/township-hall/', '/contact/', '/accessibility/', '/does-not-exist/'];
 const viewports = [{ name: 'desktop', width: 1280, height: 900 }, { name: 'mobile-320', width: 320, height: 640 }];
 

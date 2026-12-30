@@ -6,6 +6,7 @@
  *   3. photo slideshows
  *   4. form checking with an accessible error summary
  *   5. news, read from a published Google Sheet
+ *   6. meeting minutes and upcoming meetings, from another published Google Sheet
  * Accessibility notes are next to each part (WCAG 2.1 AA).
  */
 (function () {
@@ -49,27 +50,36 @@
   function formatLongDate(d) {
     return d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   }
+  // Dates worked out from the regular schedule. Used when there's no meetings
+  // sheet, or when it can't be loaded (see part 6).
+  function fillNextMeeting(el) {
+    var m = nextBoardMeeting(new Date());
+    el.setAttribute('datetime', m.toISOString());
+    el.textContent = formatLongDate(m);
+  }
+  function fillUpcomingMeetings(tbody) {
+    var count = Number(tbody.getAttribute('data-upcoming-meetings')) || 4;
+    var rows = [];
+    var from = new Date();
+    for (var i = 0; i < count; i += 1) {
+      var m = nextBoardMeeting(from);
+      rows.push('<tr><td><time datetime="' + m.toISOString() + '">' + formatLongDate(m) +
+        '</time></td><td>7:00 p.m.</td><td>Regular meeting</td></tr>');
+      from = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 1);
+    }
+    tbody.innerHTML = rows.join('');
+  }
   function initMeetingDates() {
-    var now = new Date();
+    // Places tied to the meetings sheet are filled in by part 6 instead.
+    var fromSheet = function (el) { var box = el.closest('[data-meetings-src]'); return box && box.getAttribute('data-meetings-src'); };
     document.querySelectorAll('[data-next-meeting]').forEach(function (el) {
-      var m = nextBoardMeeting(now);
-      el.setAttribute('datetime', m.toISOString());
-      el.textContent = formatLongDate(m);
+      if (!fromSheet(el)) fillNextMeeting(el);
     });
     document.querySelectorAll('[data-upcoming-meetings]').forEach(function (tbody) {
-      var count = Number(tbody.getAttribute('data-upcoming-meetings')) || 4;
-      var rows = [];
-      var from = now;
-      for (var i = 0; i < count; i += 1) {
-        var m = nextBoardMeeting(from);
-        rows.push('<tr><td><time datetime="' + m.toISOString() + '">' + formatLongDate(m) +
-          '</time></td><td>7:00 p.m.</td></tr>');
-        from = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 1);
-      }
-      tbody.innerHTML = rows.join('');
+      if (!fromSheet(tbody)) fillUpcomingMeetings(tbody);
     });
     document.querySelectorAll('[data-current-year]').forEach(function (el) {
-      el.textContent = String(now.getFullYear());
+      el.textContent = String(new Date().getFullYear());
     });
   }
 
@@ -310,8 +320,6 @@
   // Columns: date, title, summary, body, and optionally publish (yes/no).
   // Sheet text is always inserted as plain text, never as HTML, so nothing
   // typed into the sheet can run code on this site.
-  var newsCache = {};
-
   function parseCSV(text) {
     var rows = [], row = [], field = '', quoted = false;
     for (var i = 0; i < text.length; i += 1) {
@@ -347,9 +355,11 @@
     return s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
   }
-  function loadNews(src) {
-    if (!newsCache[src]) {
-      newsCache[src] = fetch(src, { cache: 'no-store' })
+  // One published tab as a list of rows: { 'column name in lower case': 'text' }.
+  var tableCache = {};
+  function loadTable(src) {
+    if (!tableCache[src]) {
+      tableCache[src] = fetch(src, { cache: 'no-store' })
         .then(function (res) {
           if (!res.ok) throw new Error('HTTP ' + res.status);
           return res.text();
@@ -357,27 +367,64 @@
         .then(function (text) {
           var rows = parseCSV(text);
           var head = (rows.shift() || []).map(function (h) { return h.trim().toLowerCase(); });
-          var col = function (row, name) { var i = head.indexOf(name); return i < 0 ? '' : (row[i] || '').trim(); };
-          var hasPublish = head.indexOf('publish') >= 0;
           return rows.map(function (row) {
-            var date = parseDate(col(row, 'date'));
-            var title = col(row, 'title');
-            var publish = /^(y|yes|true|x|✓|✔)$/i.test(col(row, 'publish'));
-            if (!date || !title || (hasPublish && !publish)) return null;
-            return {
-              id: isoDate(date) + '-' + slugify(title),
-              date: date, title: title,
-              summary: col(row, 'summary'), body: col(row, 'body'),
-            };
-          }).filter(Boolean).sort(function (a, b) { return b.date - a.date; });
+            var o = {};
+            head.forEach(function (h, i) { if (h) o[h] = (row[i] || '').trim(); });
+            return o;
+          });
         });
+      // Don't remember failures, so the next attempt downloads again.
+      tableCache[src].catch(function () { delete tableCache[src]; });
     }
-    return newsCache[src];
+    return tableCache[src];
+  }
+  function loadNews(src) {
+    return loadTable(src).then(function (rows) {
+      return rows.map(function (row) {
+        var date = parseDate(row.date || '');
+        var title = row.title || '';
+        var publish = /^(y|yes|true|x|✓|✔)$/i.test(row.publish || '');
+        if (!date || !title || ('publish' in row && !publish)) return null;
+        return {
+          id: isoDate(date) + '-' + slugify(title),
+          date: date, title: title,
+          summary: row.summary || '', body: row.body || '',
+        };
+      }).filter(Boolean).sort(function (a, b) { return b.date - a.date; });
+    });
+  }
+
+  // Every tab of a published sheet, in sheet order: [{ name, src }], where src is
+  // that tab's CSV link. base is the sheet's link without /pub or /pubhtml.
+  // Reads tab names and ids from the sheet's published web page. Google doesn't
+  // document that page's format; if it changes, past news months and meeting
+  // minutes stop loading, but the current month's news keeps working.
+  var sheetTabsCache = {};
+  function sheetBase(url) {
+    return (url || '').split(/[?#]/)[0].replace(/\/pub(html)?\/?$/, '');
+  }
+  function loadSheetTabs(base) {
+    if (!sheetTabsCache[base]) {
+      sheetTabsCache[base] = fetch(base + '/pubhtml', { cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        })
+        .then(function (html) {
+          var re = /items\.push\(\{name:\s*"((?:[^"\\]|\\.)*)"[^}]*?gid:\s*"(\d+)"/g;
+          var tabs = [], m;
+          while ((m = re.exec(html))) {
+            tabs.push({ name: m[1], src: base + '/pub?gid=' + m[2] + '&single=true&output=csv' });
+          }
+          if (!tabs.length) throw new Error('No tabs found in the published sheet');
+          return tabs;
+        });
+      sheetTabsCache[base].catch(function () { delete sheetTabsCache[base]; });
+    }
+    return sheetTabsCache[base];
   }
 
   // Finds past-month tabs, newest first: [{ key: '2026-11', label: 'November 2026', src }].
-  // Reads tab names and ids from the sheet's published web page. Google doesn't
-  // document that page's format, so if it changes, only past months are affected.
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
     'September', 'October', 'November', 'December'];
   var monthTabsCache = {};
@@ -396,27 +443,18 @@
   }
   function loadMonthTabs(src) {
     if (!monthTabsCache[src]) {
-      var base = src.split('?')[0];
-      monthTabsCache[src] = fetch(base.replace(/\/pub$/, '/pubhtml'), { cache: 'no-store' })
-        .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.text();
-        })
-        .then(function (html) {
-          var re = /items\.push\(\{name:\s*"((?:[^"\\]|\\.)*)"[^}]*?gid:\s*"(\d+)"/g;
-          var tabs = [], seen = {}, found = 0, m;
-          while ((m = re.exec(html))) {
-            found += 1;
-            var month = parseMonthName(m[1]);
-            if (month && !seen[month.key]) {
-              seen[month.key] = true;
-              month.src = base + '?gid=' + m[2] + '&single=true&output=csv';
-              tabs.push(month);
-            }
+      monthTabsCache[src] = loadSheetTabs(sheetBase(src)).then(function (all) {
+        var tabs = [], seen = {};
+        all.forEach(function (t) {
+          var month = parseMonthName(t.name);
+          if (month && !seen[month.key]) {
+            seen[month.key] = true;
+            month.src = t.src;
+            tabs.push(month);
           }
-          if (!found) throw new Error('No tabs found in the published sheet');
-          return tabs.sort(function (a, b) { return a.key < b.key ? 1 : -1; });
         });
+        return tabs.sort(function (a, b) { return a.key < b.key ? 1 : -1; });
+      });
     }
     return monthTabsCache[src];
   }
@@ -433,8 +471,8 @@
     return t;
   }
   // Same markup as other links that leave the site: says so to everyone.
-  function externalLink(href) {
-    var a = textEl('a', href);
+  function externalLink(href, text) {
+    var a = textEl('a', text || href);
     a.href = href;
     a.rel = 'noopener';
     a.appendChild(textEl('span', ' (external website)', 'visually-hidden'));
@@ -596,6 +634,217 @@
     });
   }
 
+  /* ---------- 6. Meeting minutes and upcoming meetings ---------- */
+  // A second published sheet (minutes_sheet in _config.yml) with:
+  //  - one tab per year, named like "2026": Meeting date, Type, Title, Link,
+  //    File type, Status. The website groups rows into months by Meeting date.
+  //  - a tab named "Upcoming meetings": Date, Time, Type, Location, Notes.
+  // As with news, sheet text is inserted as plain text, and only https links
+  // are used, so nothing typed into the sheet can run code on this site.
+  var MEETINGS_UNAVAILABLE = 'Meeting minutes could not be loaded right now. Please try again later or call the Township Hall.';
+
+  function safeLink(href) {
+    return /^https:\/\//i.test(href) ? href : '';
+  }
+  // "7:00 PM", "7 pm", "19:00" or "19:00:00" -> "7:00 p.m."; anything else as typed.
+  function formatTime(s) {
+    var m = /^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])\.?\s*m\.?$/i.exec(s);
+    var h, min, pm;
+    if (m) { h = +m[1] % 12; min = m[2] || '00'; pm = m[3].toLowerCase() === 'p'; }
+    else {
+      m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+      if (!m) return s;
+      h = +m[1] % 12; min = m[2]; pm = +m[1] >= 12;
+    }
+    return (h || 12) + ':' + min + (pm ? ' p.m.' : ' a.m.');
+  }
+  // "Regular" -> "Regular meeting"; "Public hearing" stays as it is.
+  function meetingLabel(type) {
+    if (!type) return 'Board meeting';
+    return /meeting|hearing|workshop|session/i.test(type) ? type : type + ' meeting';
+  }
+
+  function yearTabs(base) {
+    return loadSheetTabs(base).then(function (all) {
+      var seen = {};
+      return all.map(function (t) {
+        var m = /(?:^|\D)((?:19|20)\d{2})(?:\D|$)/.exec(t.name);
+        if (!m || seen[m[1]]) return null;
+        seen[m[1]] = true;
+        return { year: m[1], src: t.src };
+      }).filter(Boolean).sort(function (a, b) { return b.year - a.year; });
+    });
+  }
+
+  // Meetings from today on, soonest first.
+  function loadUpcomingMeetings(base) {
+    return loadSheetTabs(base).then(function (all) {
+      var tab = all.filter(function (t) { return /upcoming/i.test(t.name); })[0];
+      if (!tab) return [];
+      return loadTable(tab.src).then(function (rows) {
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        return rows.map(function (r) {
+          var date = parseDate(r.date || '');
+          if (!date || date < today) return null;
+          return { date: date, time: formatTime(r.time || ''), type: r.type || '', location: r.location || '', notes: r.notes || '' };
+        }).filter(Boolean).sort(function (a, b) { return a.date - b.date; });
+      });
+    });
+  }
+
+  // Home page card: the next meeting from the sheet, or "No upcoming meetings yet."
+  function initNextMeetingBox(box) {
+    var base = sheetBase(box.getAttribute('data-meetings-src'));
+    var done = function () { box.setAttribute('aria-busy', 'false'); };
+    loadUpcomingMeetings(base).then(function (list) {
+      var m = list[0];
+      if (!m) {
+        box.replaceChildren(textEl('p', 'No upcoming meetings yet.', 'big-date'));
+        done();
+        return;
+      }
+      var when = textEl('p', '', 'big-date');
+      when.appendChild(timeEl(m.date));
+      if (m.time) {
+        when.appendChild(document.createElement('br'));
+        when.appendChild(document.createTextNode(m.time));
+      }
+      var where = m.location || box.getAttribute('data-default-location');
+      var about = textEl('p', meetingLabel(m.type) + ' at ' + where + '. Meetings are open to the public.');
+      box.replaceChildren(when, about);
+      if (m.notes) box.appendChild(textEl('p', m.notes));
+      done();
+    }).catch(function () {
+      // Sheet unavailable: fall back to the regular schedule.
+      box.querySelectorAll('[data-next-meeting]').forEach(fillNextMeeting);
+      done();
+    });
+  }
+
+  // Government page table: every upcoming meeting from the sheet.
+  function initUpcomingTable(tbody) {
+    var box = tbody.closest('[data-meetings-src]');
+    var base = sheetBase(box.getAttribute('data-meetings-src'));
+    var hall = box.getAttribute('data-default-location');
+    loadUpcomingMeetings(base).then(function (list) {
+      if (!list.length) {
+        var td = textEl('td', 'No upcoming meetings yet.');
+        td.colSpan = 3;
+        var tr = document.createElement('tr');
+        tr.appendChild(td);
+        tbody.replaceChildren(tr);
+        return;
+      }
+      tbody.replaceChildren.apply(tbody, list.map(function (m) {
+        var tr = document.createElement('tr');
+        var date = document.createElement('td');
+        date.appendChild(timeEl(m.date));
+        var about = meetingLabel(m.type);
+        if (m.notes) about += ': ' + m.notes;
+        if (m.location && m.location !== hall) about += ' (at ' + m.location + ')';
+        tr.appendChild(date);
+        tr.appendChild(textEl('td', m.time || 'To be announced'));
+        tr.appendChild(textEl('td', about));
+        return tr;
+      }));
+    }).catch(function () { fillUpcomingMeetings(tbody); });
+  }
+
+  // One year's minutes, grouped by month, newest first.
+  function renderMinutesYear(body, year, rows) {
+    var meetings = rows.map(function (r) {
+      var date = parseDate(r['meeting date'] || r.date || '');
+      var href = safeLink(r.link || '');
+      if (!date || !href) return null;
+      return { date: date, href: href, title: r.title || meetingLabel(r.type), fileType: r['file type'] || '', status: r.status || '' };
+    }).filter(Boolean).sort(function (a, b) { return b.date - a.date; });
+
+    if (!meetings.length) {
+      body.replaceChildren(textEl('p', 'No minutes have been posted for ' + year + ' yet.'));
+      return;
+    }
+    var months = [];
+    meetings.forEach(function (m) {
+      var key = m.date.getFullYear() + '-' + m.date.getMonth();
+      var last = months[months.length - 1];
+      if (!last || last.key !== key) {
+        last = { key: key, date: m.date, items: [] };
+        months.push(last);
+      }
+      last.items.push(m);
+    });
+    body.replaceChildren.apply(body, months.map(function (month) {
+      var details = textEl('details', '', 'disclosure disclosure--month');
+      var label = MONTHS[month.date.getMonth()];
+      if (String(month.date.getFullYear()) !== year) label += ' ' + month.date.getFullYear();
+      var summary = textEl('summary', label);
+      var n = month.items.length;
+      summary.appendChild(textEl('span', n + (n === 1 ? ' meeting' : ' meetings'), 'disclosure__count'));
+      var ul = textEl('ul', '', 'minutes-list');
+      month.items.forEach(function (m) {
+        var li = textEl('li', '', 'minutes-list__item');
+        var t = textEl('time', m.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }), 'minutes-list__date');
+        t.setAttribute('datetime', isoDate(m.date));
+        li.appendChild(t);
+        li.appendChild(externalLink(m.href, m.title));
+        var extra = [m.fileType, m.status.toLowerCase()].filter(Boolean).join(', ');
+        if (extra) li.appendChild(textEl('span', ' (' + extra + ')', 'minutes-list__meta'));
+        ul.appendChild(li);
+      });
+      details.appendChild(summary);
+      details.appendChild(ul);
+      return details;
+    }));
+  }
+
+  // The minutes page: one collapsible section per year tab. A year's tab is
+  // only downloaded when its section is opened. Opens the newest year, or the
+  // year in the address (e.g. /government/minutes/#2025).
+  function initMinutes(box) {
+    var base = sheetBase(box.getAttribute('data-meetings-src'));
+    var done = function (children) {
+      box.replaceChildren.apply(box, children);
+      box.setAttribute('aria-busy', 'false');
+    };
+    if (!base) { done([textEl('p', 'No meeting minutes have been posted yet.')]); return; }
+    yearTabs(base).then(function (years) {
+      if (!years.length) { done([textEl('p', 'No meeting minutes have been posted yet.')]); return; }
+      var sections = years.map(function (y) {
+        var details = textEl('details', '', 'disclosure disclosure--year');
+        details.id = y.year;
+        var body = textEl('div', '', 'disclosure__body');
+        body.appendChild(textEl('p', 'Loading ' + y.year + ' minutes…'));
+        details.appendChild(textEl('summary', y.year));
+        details.appendChild(body);
+        var loaded = false;
+        details.addEventListener('toggle', function () {
+          if (!details.open || loaded) return;
+          loaded = true;
+          loadTable(y.src).then(function (rows) { renderMinutesYear(body, y.year, rows); }, function () {
+            loaded = false; // let the visitor try again by reopening
+            body.replaceChildren(newsUnavailable(MEETINGS_UNAVAILABLE));
+          });
+        });
+        return details;
+      });
+      done(sections);
+      var openFromAddress = function () {
+        var target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+        if (target && sections.indexOf(target) >= 0) {
+          target.open = true;
+          target.scrollIntoView();
+          return true;
+        }
+        return false;
+      };
+      if (!openFromAddress()) sections[0].open = true;
+      window.addEventListener('hashchange', openFromAddress);
+    }).catch(function () {
+      done([newsUnavailable(MEETINGS_UNAVAILABLE)]);
+    });
+  }
+
   function init() {
     initMenu();
     initMeetingDates();
@@ -605,6 +854,9 @@
     document.querySelectorAll('[data-news-months]').forEach(initNewsMonths);
     document.querySelectorAll('[data-news-month]').forEach(initNewsMonth);
     document.querySelectorAll('[data-news-article]').forEach(initNewsArticle);
+    document.querySelectorAll('[data-next-meeting-box][data-meetings-src]:not([data-meetings-src=""])').forEach(initNextMeetingBox);
+    document.querySelectorAll('[data-meetings-src]:not([data-meetings-src=""]) [data-upcoming-meetings]').forEach(initUpcomingTable);
+    document.querySelectorAll('[data-minutes]').forEach(initMinutes);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

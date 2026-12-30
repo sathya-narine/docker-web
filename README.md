@@ -106,6 +106,61 @@ exact tab, so a new tab with the same name won't work.
   have them use two-step verification on their Google accounts.
 - Without JavaScript, news shows a message with the Township Hall phone number instead.
 
+### Meeting minutes and upcoming meetings
+
+A second Google Sheet (`minutes_sheet` in `_config.yml`) holds the Board's minutes and the next
+meetings. Visitors' browsers read the published sheet:
+
+- **Minutes page** (`/government/minutes/`): one collapsible section per year, each opening into
+  months, each listing that month's minutes. The newest year starts open; `#2025` at the end of
+  the address opens 2025 instead. A year is only downloaded when it's opened.
+- **Home page "Next Board meeting"** and the **Government page table**: read the
+  `Upcoming meetings` tab. If it has no future dates, they say "No upcoming meetings yet."
+
+**Tabs and columns** (first row of each tab, spelled as shown):
+
+- One tab per year, named `2026`, `2025`, …:
+
+  | Meeting date | Type | Title | Link | File type | Status |
+  |---|---|---|---|---|---|
+  | 2026-12-14 | Regular | Regular Board Meeting | https://drive.google.com/file/d/… | PDF | Draft |
+
+  - `Meeting date`: `2026-12-14` or `12/14/2026`. The website sorts the rows into months by
+    this date, so row order doesn't matter.
+  - `Title`: if empty, the type is used ("Regular meeting").
+  - `Link`: must start with `https://`. Rows without a link or a date aren't shown.
+  - `File type` (PDF/Word) and `Status` (Draft/Approved) appear after the link, e.g. "(PDF, draft)".
+- A tab named `Upcoming meetings`:
+
+  | Date | Time | Type | Location | Notes |
+  |---|---|---|---|---|
+  | 2027-01-11 | 7:00 PM | Regular | | |
+
+  - Past dates are ignored automatically, so old rows can stay.
+  - `Time`: `7:00 PM`, `7 pm` or `19:00` all show as "7:00 p.m."; empty shows "To be announced".
+  - `Location`: leave empty for the Township Hall.
+  - `Type`: "Regular" or "Special" become "Regular meeting"/"Special meeting".
+
+**Each month:**
+1. Upload the minutes to the shared `Meeting Minutes` Drive folder (shared as "Anyone with the
+   link: Viewer"), right-click > **Share** > **Copy link**.
+2. Add a row to this year's tab with the link. To replace a draft with the approved minutes,
+   upload the new file with **Manage versions** in Drive (the link stays the same) and change
+   `Status` to `Approved`.
+3. Add the next meeting to `Upcoming meetings`.
+
+**Each January:** add a tab named for the new year (right-click a year tab > **Duplicate**,
+rename it, and delete the copied rows but keep the first row).
+
+**Good to know:**
+- Publish with **File > Share > Publish to web > Entire document > Web page**, and paste that
+  link (ending in `/pubhtml`) into `minutes_sheet`. Changes appear within about 5 minutes.
+- If the sheet can't be loaded, the home page and Government page fall back to the regular
+  second-Monday schedule, and the minutes page shows a warning with the phone number advice.
+- Like news, the tab list is read from Google's undocumented published page. If Google changes
+  it, minutes stop loading, but the meeting dates fall back as above.
+- Without JavaScript, the minutes page asks people to call the Township Hall.
+
 ### Photos
 
 Put originals in `originals/`, run `./scripts/process-images.sh`, and paste the printed entries
@@ -161,7 +216,8 @@ connect a form service later.
    park@claybankstownship.org. This site uses the park-page details.
 2. The current site's burn-permit section refers to the Village of Rothbury and Grant
    Township (apparently copied from another township). This site keeps only the statewide DNR info.
-3. Documents (minutes, budget, cemetery .docx) still link to the old site and should be
+3. Documents (budget, cemetery .docx) still link to the old site, and meeting minutes link to
+   Google Drive files (many are .docx). All should be
    converted to accessible HTML or tagged PDFs.
 4. **Photos** come from the current township website and township photo collection (resized to
    WebP, metadata stripped). Confirm the township is happy for them to be reused, and check the
